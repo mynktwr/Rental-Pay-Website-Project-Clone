@@ -89,10 +89,8 @@ Open **http://localhost:5000** in your browser. The Express server serves both t
 - [Database Schema](docs/DATABASE_SCHEMA.md)
 
 ## Team (KRKS)
-- **Kayas Mishra** — Frontend
-- **Sneha Goyal** — Frontend
-- **Ritik Gupta** — Backend
-- **Kajal Gupta** — UI & Content
+- **Mayank Tiwari** — Frontend Developer & SQL
+- **Khushal Sharma** — Backend Developer & SQL
 =======
 ## 🛠 Technologies Used
 
@@ -121,11 +119,8 @@ Rental-Pay-Website-Project-Clone/
 
 This project was built by:
 
-- 🧑‍💻 **Kayas Mishra**  
-- 👩‍💻 **Sneha Goyal**  
-- 🧑‍💻 **Ritik Gupta**  
-- 👩‍💻 **Kajal Gupta**
-
+- 🧑‍💻 **Mayank Tiwari**  
+- 👩‍💻 **Khushal Sharma**  
 ---
 
 ## 💡 What I Learned
@@ -140,11 +135,11 @@ This project was built by:
 
 ## 👨‍💻 About The Developer
 
-**Kayas Mishra**  
+**Mayank Tiwari**  
 🎓 MCA Student & Frontend Developer  
 💻 Passionate about building responsive UI & modern web designs  
 
-📩 Contact: kayasmishra29s@gmail.com
+📩 Contact: mayanktiwari.mca25@acropolis.in
 
 ---
 
