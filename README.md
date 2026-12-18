@@ -135,12 +135,12 @@ This project was built by:
 
 ## 👨‍💻 About The Developer
 
-**Mayank Tiwari**  
+**Mayank Tiwari** - **Khushal Sharma** 
 🎓 MCA Student & Frontend Developer  
 💻 Passionate about building responsive UI & modern web designs  
 
 📩 Contact: mayanktiwari.mca25@acropolis.in
-
+             khushalsharma.mca25@acropolis.in
 ---
 
 ## ⭐ Support
