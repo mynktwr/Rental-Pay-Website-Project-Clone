@@ -14,35 +14,101 @@ document.addEventListener('DOMContentLoaded', () => {
   const marketplaceSearchForm = document.querySelector('#marketplaceSearchForm');
   const heroSearchForm = document.querySelector('#heroSearchForm');
 
-  function renderPropertyCard(p) {
-    const mainImg = p.images?.find((i) => i.image_type === 'MAIN')?.image_url || p.images?.[0]?.image_url || '/assets/images/house-image/k1.jpg';
-    const card = document.createElement('article');
-    card.className = 'card-s';
-    card.innerHTML = `
-      <div class="card-media">
-        <img src="${mainImg}" alt="${p.title}" loading="lazy" />
-        <span class="card-badge-status">${p.status || 'AVAILABLE'}</span>
-        <button class="card-fav-btn ${p.is_favorite ? 'active' : ''}" data-id="${p.id}" type="button" aria-label="Save property to favorites">
-          <i class="fa-${p.is_favorite ? 'solid' : 'regular'} fa-heart"></i>
-        </button>
-      </div>
-      <div class="info">
-        <div class="card-price-row">
-          <div class="card-price">$${Number(p.monthly_rent)} <span>/ month</span></div>
-          <span class="card-type-pill">${p.property_type || 'Apartment'}</span>
-        </div>
-        <h1>${p.title}</h1>
-        <p class="card-loc"><i class="fa-solid fa-location-dot"></i> ${p.address}</p>
-        <div class="card-meta-row">
-          <span><i class="fa-solid fa-bed"></i> ${p.bhk}</span>
-          <span><i class="fa-solid fa-stairs"></i> ${p.floor || 'Ground'}</span>
-          <span><i class="fa-solid fa-user-check"></i> ${p.owner?.full_name || 'Owner'}</span>
-        </div>
-        <a href="/pages/property-details.html?id=${p.id}" class="btn">View Details <i class="fa-solid fa-arrow-right"></i></a>
-      </div>
-    `;
-    return card;
+
+function renderPropertyCard(p) {
+  const card = document.createElement('article');
+  card.className = 'card-s';
+
+  // Property image
+  const image = document.createElement('img');
+  const rawImage =
+    p.images?.find((i) => i.image_type === 'MAIN')?.image_url ||
+    p.images?.[0]?.image_url ||
+    '/assets/images/house-image/k1.jpg';
+
+  // Allow only safe image URLs
+  let safeImage = '/assets/images/house-image/k1.jpg';
+
+  try {
+    const parsedUrl = new URL(rawImage, window.location.origin);
+
+    if (
+      parsedUrl.protocol === 'https:' ||
+      parsedUrl.protocol === 'http:'
+    ) {
+      safeImage = parsedUrl.href;
+    }
+  } catch {
+    // Keep fallback image
   }
+
+  image.src = safeImage;
+  image.alt = p.title || 'Rental property';
+  image.loading = 'lazy';
+
+  const media = document.createElement('div');
+  media.className = 'card-media';
+  media.appendChild(image);
+
+  const status = document.createElement('span');
+  status.className = 'card-badge-status';
+  status.textContent = p.status || 'AVAILABLE';
+  media.appendChild(status);
+
+  const favButton = document.createElement('button');
+  favButton.type = 'button';
+  favButton.className =
+    `card-fav-btn ${p.is_favorite ? 'active' : ''}`;
+  favButton.dataset.id = String(p.id);
+  favButton.setAttribute('aria-label', 'Save property to favorites');
+
+  const heart = document.createElement('i');
+  heart.className =
+    `fa-${p.is_favorite ? 'solid' : 'regular'} fa-heart`;
+
+  favButton.appendChild(heart);
+  media.appendChild(favButton);
+
+  // Property information
+  const info = document.createElement('div');
+  info.className = 'info';
+
+  const price = document.createElement('div');
+  price.className = 'card-price';
+  price.textContent =
+    `$${Number(p.monthly_rent || 0)} / month`;
+
+  const type = document.createElement('span');
+  type.className = 'card-type-pill';
+  type.textContent = p.property_type || 'Apartment';
+
+  const priceRow = document.createElement('div');
+  priceRow.className = 'card-price-row';
+  priceRow.append(price, type);
+
+  const title = document.createElement('h2');
+  title.textContent = p.title || 'Untitled Property';
+
+  const location = document.createElement('p');
+  location.className = 'card-loc';
+  location.textContent = p.address || 'Address unavailable';
+
+  const details = document.createElement('div');
+  details.className = 'card-meta-row';
+  details.textContent =
+    `${p.bhk || 'N/A'} | ${p.floor || 'Ground'} | ${p.owner?.full_name || 'Owner'}`;
+
+  const link = document.createElement('a');
+  link.className = 'btn';
+  link.href =
+    `/pages/property-details.html?id=${encodeURIComponent(p.id)}`;
+  link.textContent = 'View Details';
+
+  info.append(priceRow, title, location, details, link);
+  card.append(media, info);
+
+  return card;
+}
 
   async function loadProperties() {
     if (!propertyGrid) return;

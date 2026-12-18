@@ -329,3 +329,13 @@
     grid-template-columns: 1fr;
   }
 }
+.loading-state {
+    text-align: center;
+    padding: 25px;
+    color: var(--color-forest);
+    font-weight: 600;
+}
+
+[hidden] {
+    display: none !important;
+}
