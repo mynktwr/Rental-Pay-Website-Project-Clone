@@ -180,18 +180,37 @@ enum AgreementStatus {
 }
 
 model RentalAgreement {
-  id               Int             @id @default(autoincrement())
+  id               Int      @id @default(autoincrement())
   property_id      Int
   owner_id         Int
   tenant_id        Int
-  monthly_rent     Decimal         @db.Decimal(10, 2)
-  security_deposit Decimal         @default(0) @db.Decimal(10, 2)
+  monthly_rent     Decimal  @db.Decimal(10, 2)
+  security_deposit Decimal  @default(0) @db.Decimal(10, 2)
   start_date       DateTime
   end_date         DateTime
-  terms            String?         @db.Text
-  status           AgreementStatus @default(PENDING)
-  created_at       DateTime        @default(now())
-  updated_at       DateTime        @updatedAt
+  terms            String?  @db.Text
+
+  // Digital Signature
+  owner_signature    String?         @db.Text
+  tenant_signature   String?         @db.Text
+  owner_signed_at    DateTime?
+  tenant_signed_at   DateTime?
+  purpose            String?         @default("Residential")
+  rent_due_day       Int             @default(5)
+  notice_period_days Int             @default(30)
+  maintenance_terms  String?         @db.Text
+  utilities_terms    String?         @db.Text
+  occupants          String?         @db.Text
+  owner_address      String?         @db.Text
+  tenant_address     String?         @db.Text
+  execution_city     String?         @default("Bhopal")
+  witness1_name      String?
+  witness1_address   String?         @db.Text
+  witness2_name      String?
+  witness2_address   String?         @db.Text
+  status             AgreementStatus @default(PENDING)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
 
   property Property @relation(fields: [property_id], references: [id], onDelete: Cascade)
   owner    User     @relation("AgreementOwner", fields: [owner_id], references: [id], onDelete: Cascade)

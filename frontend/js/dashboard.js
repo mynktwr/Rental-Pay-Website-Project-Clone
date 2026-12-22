@@ -228,7 +228,77 @@ document.addEventListener('DOMContentLoaded', async () => {
       <textarea name="terms" rows="5" required
         placeholder="Enter rent conditions, notice period, maintenance rules and other terms..."></textarea>
     </div>
+<div class="form-group">
+  <label>Agreement Purpose</label>
+  <select name="purpose">
+    <option value="Residential">Residential</option>
+    <option value="Commercial">Commercial</option>
+  </select>
+</div>
 
+<div class="form-group">
+  <label>Monthly Rent Due Day</label>
+  <input type="number" name="rent_due_day"
+    min="1" max="31" value="5" required>
+</div>
+
+<div class="form-group">
+  <label>Notice Period (Days)</label>
+  <input type="number" name="notice_period_days"
+    min="1" value="30" required>
+</div>
+
+<div class="form-group">
+  <label>Owner Address</label>
+  <textarea name="owner_address"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Tenant Address</label>
+  <textarea name="tenant_address"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Maintenance Responsibility</label>
+  <textarea name="maintenance_terms"
+    placeholder="Who will pay for repairs and maintenance?"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Electricity, Water and Utilities</label>
+  <textarea name="utilities_terms"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Occupants Details</label>
+  <textarea name="occupants"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Agreement Execution City</label>
+  <input type="text" name="execution_city"
+    value="Bhopal">
+</div>
+
+<div class="form-group">
+  <label>First Witness Name</label>
+  <input type="text" name="witness1_name">
+</div>
+
+<div class="form-group">
+  <label>First Witness Address</label>
+  <textarea name="witness1_address"></textarea>
+</div>
+
+<div class="form-group">
+  <label>Second Witness Name</label>
+  <input type="text" name="witness2_name">
+</div>
+
+<div class="form-group">
+  <label>Second Witness Address</label>
+  <textarea name="witness2_address"></textarea>
+</div>
     <button type="submit" class="btn-rp btn-primary-rp">
       Create Agreement
     </button>
@@ -246,6 +316,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           <th>Monthly Rent</th>
           <th>Deposit</th>
           <th>Status</th>
+          <th>Signature Status</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -256,9 +328,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td>₹${Number(a.monthly_rent)}</td>
             <td>₹${Number(a.security_deposit)}</td>
             <td><span class="pill">${a.status}</span></td>
+            <td>
+  Owner: ${a.owner_signature ? 'Signed' : 'Pending'}<br>
+  Tenant: ${a.tenant_signature ? 'Signed' : 'Pending'}
+</td>
+
+<td>
+<button
+  class="btn-sm"
+  data-sign-agreement="${a.id}"
+  ${a.owner_signature ? 'disabled' : ''}>
+  ${a.owner_signature ? 'Signed' : 'Sign Agreement'}
+</button>
+  <button class="btn-sm" data-agreement-pdf="${a.id}">
+    Download PDF
+  </button>
+</td>
           </tr>
         `).join('') : `
-          <tr><td colspan="5">No agreements created yet.</td></tr>
+          <tr><td colspan="7">No agreements created yet.</td></tr>
         `}
       </tbody>
     </table>
@@ -358,6 +446,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <th>Start Date</th>
           <th>End Date</th>
           <th>Status</th>
+          <th>Signature Status</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -372,20 +461,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td>${new Date(a.end_date).toLocaleDateString()}</td>
             <td><span class="pill">${a.status}</span></td>
             <td>
-              ${
-                a.status === 'PENDING'
-                  ? `<button class="btn-sm"
-                      data-agreement-id="${a.id}"
-                      data-agreement-status="ACTIVE">
-                      Accept
-                    </button>`
-                  : '—'
-              }
-            </td>
+  Owner: ${a.owner_signature ? 'Signed' : 'Pending'}<br>
+  Tenant: ${a.tenant_signature ? 'Signed' : 'Pending'}
+</td>
+           <td>
+  ${
+    a.status === 'PENDING'
+      ? `<button class="btn-sm"
+          data-agreement-id="${a.id}"
+          data-agreement-status="ACTIVE">
+          Accept
+        </button>`
+      : ''
+  }
+<button
+  class="btn-sm"
+  data-sign-agreement="${a.id}"
+  ${a.tenant_signature ? 'disabled' : ''}>
+  ${a.tenant_signature ? 'Signed' : 'Sign Agreement'}
+</button>
+  <button class="btn-sm" data-agreement-pdf="${a.id}">
+    Download PDF
+  </button>
+</td>
           </tr>
         `).join('') : `
           <tr>
-            <td colspan="7">No rental agreements received.</td>
+            <td colspan="8">No rental agreements received.</td>
           </tr>
         `}
       </tbody>
@@ -395,6 +497,167 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       `;
     }
+    // =====================================================
+// RENTAL PAY - DIGITAL SIGNATURE PAD
+// =====================================================
+
+function openSignaturePad(agreementId) {
+  const oldModal = document.querySelector('#signatureModal');
+
+  if (oldModal) oldModal.remove();
+
+  const modal = document.createElement('div');
+
+  modal.id = 'signatureModal';
+
+  modal.innerHTML = `
+    <div class="signature-overlay">
+      <div class="signature-box">
+
+        <h2>Digital Signature</h2>
+
+        <p>Please sign inside the box below.</p>
+
+        <canvas
+          id="signatureCanvas"
+          width="600"
+          height="220">
+        </canvas>
+
+        <div class="signature-actions">
+
+          <button type="button" id="clearSignature">
+            Clear
+          </button>
+
+          <button type="button" id="saveSignature">
+            Save Signature
+          </button>
+
+          <button type="button" id="closeSignature">
+            Close
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const canvas = document.querySelector('#signatureCanvas');
+  const ctx = canvas.getContext('2d');
+
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  let drawing = false;
+  let hasSignature = false;
+
+  function getPosition(e) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+      x: (e.clientX - rect.left) * canvas.width / rect.width,
+      y: (e.clientY - rect.top) * canvas.height / rect.height
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    drawing = true;
+    hasSignature = true;
+
+    canvas.setPointerCapture(e.pointerId);
+
+    const pos = getPosition(e);
+
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+
+    const pos = getPosition(e);
+
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    drawing = false;
+    ctx.beginPath();
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    drawing = false;
+    ctx.beginPath();
+  });
+
+  document.querySelector('#clearSignature')
+    .addEventListener('click', () => {
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSignature = false;
+
+    });
+
+  document.querySelector('#closeSignature')
+    .addEventListener('click', () => {
+      modal.remove();
+    });
+
+  document.querySelector('#saveSignature')
+    .addEventListener('click', async () => {
+
+      if (!hasSignature) {
+        alert('Please draw your signature first.');
+        return;
+      }
+
+      const signature = canvas.toDataURL('image/png');
+
+      try {
+
+        const token = getToken();
+
+        const response = await fetch(
+          `/api/agreements/${agreementId}/signature`,
+          {
+            method: 'POST',
+
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+
+            body: JSON.stringify({ signature })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Signature save failed.');
+        }
+
+        alert('Signature saved successfully!');
+
+        modal.remove();
+
+        window.location.reload();
+
+      } catch (error) {
+
+        alert(error.message || 'Unable to save signature.');
+
+      }
+
+    });
+}
 const agreementForm = document.querySelector('#agreementForm');
 
 if (agreementForm) {
@@ -403,14 +666,31 @@ if (agreementForm) {
 
     const formData = new FormData(agreementForm);
 
-    const payload = {
-      property_id: Number(formData.get('property_id')),
-      tenant_id: Number(formData.get('tenant_id')),
-      security_deposit: Number(formData.get('security_deposit')),
-      start_date: formData.get('start_date'),
-      end_date: formData.get('end_date'),
-      terms: formData.get('terms').trim(),
-    };
+   const payload = {
+  property_id: Number(formData.get('property_id')),
+  tenant_id: Number(formData.get('tenant_id')),
+  security_deposit: Number(formData.get('security_deposit')),
+  start_date: formData.get('start_date'),
+  end_date: formData.get('end_date'),
+  terms: formData.get('terms').trim(),
+
+  purpose: formData.get('purpose'),
+  rent_due_day: Number(formData.get('rent_due_day')),
+  notice_period_days: Number(formData.get('notice_period_days')),
+
+  owner_address: formData.get('owner_address'),
+  tenant_address: formData.get('tenant_address'),
+  maintenance_terms: formData.get('maintenance_terms'),
+  utilities_terms: formData.get('utilities_terms'),
+  occupants: formData.get('occupants'),
+
+  execution_city: formData.get('execution_city'),
+
+  witness1_name: formData.get('witness1_name'),
+  witness1_address: formData.get('witness1_address'),
+  witness2_name: formData.get('witness2_name'),
+  witness2_address: formData.get('witness2_address'),
+};
 
     if (
       new Date(payload.end_date) <=
@@ -432,11 +712,39 @@ if (agreementForm) {
 
     // Bind delete property & booking status actions
     contentArea.addEventListener('click', async (e) => {
+      // Digital Signature Button
+const signButton = e.target.closest('[data-sign-agreement]');
+
+if (signButton) {
+  const agreementId = signButton.dataset.signAgreement;
+
+  openSignaturePad(agreementId);
+  return;
+}
       const delId = e.target.dataset?.delProp;
       if (delId) {
         await propertiesAPI.remove(delId);
         window.location.reload();
       }
+      // Download Rental Agreement PDF
+const pdfButton = e.target.closest('[data-agreement-pdf]');
+
+if (pdfButton) {
+  const agreementId = pdfButton.dataset.agreementPdf;
+
+  try {
+    pdfButton.disabled = true;
+    pdfButton.textContent = 'Downloading...';
+
+    await agreementsAPI.downloadPdf(agreementId);
+
+  } catch (error) {
+    alert(error.message || 'Unable to download agreement PDF.');
+  } finally {
+    pdfButton.disabled = false;
+    pdfButton.textContent = 'Download PDF';
+  }
+}
      const bookingButton = e.target.closest('[data-book-id]');
 
 if (bookingButton) {

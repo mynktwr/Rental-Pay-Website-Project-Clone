@@ -1409,3 +1409,73 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+/* ==================================
+   RENTAL PAY DIGITAL SIGNATURE PAD
+================================== */
+
+.signature-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.65);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 15px;
+}
+
+.signature-box {
+  width: 100%;
+  max-width: 680px;
+
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 12px;
+  color: #222;
+}
+
+.signature-box h2 {
+  margin-bottom: 8px;
+}
+
+.signature-box p {
+  margin-bottom: 15px;
+}
+
+#signatureCanvas {
+  width: 100%;
+  height: 220px;
+
+  display: block;
+
+  background: #fff;
+  border: 2px dashed #64748b;
+  border-radius: 8px;
+
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.signature-actions button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #1e40af;
+  color: white;
+}
+
+@media(max-width: 600px) {
+  .signature-box {
+    padding: 15px;
+  }
+}

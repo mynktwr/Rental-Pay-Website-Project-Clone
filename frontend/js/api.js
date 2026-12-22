@@ -105,6 +105,38 @@ const agreementsAPI = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
+
+  // Download Rental Agreement PDF
+  downloadPdf: async (id) => {
+    const token = getToken();
+
+    const response = await fetch(
+      `${API_BASE}/agreements/${id}/pdf`,
+      {
+        headers: token
+          ? { Authorization: `Bearer ${token}` }
+          : {},
+      }
+    );
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || 'PDF download failed');
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Rental-Agreement-${id}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };
 
 const favoritesAPI = {
