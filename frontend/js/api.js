@@ -2,9 +2,7 @@
 // RENTAL PAY — CENTRALIZED FETCH API CLIENT
 // ==========================================================================
 
-const API_BASE = window.location.origin.includes('localhost:5000')
-  ? '/api'
-  : 'http://localhost:5000/api';
+const API_BASE = '/api';
 
 function getToken() {
   return localStorage.getItem('rp_token');
@@ -91,6 +89,23 @@ const bookingsAPI = {
   ownerList: () => apiFetch('/bookings/owner'),
   updateStatus: (id, status) => apiFetch(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
 };
+const agreementsAPI = {
+  create: (payload) =>
+    apiFetch('/agreements', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  mine: () => apiFetch('/agreements/mine'),
+
+  ownerList: () => apiFetch('/agreements/owner'),
+
+  updateStatus: (id, status) =>
+    apiFetch(`/agreements/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+};
 
 const favoritesAPI = {
   list: () => apiFetch('/favorites'),
@@ -101,7 +116,10 @@ const donationsAPI = {
   create: (payload) => apiFetch('/donations', { method: 'POST', body: JSON.stringify(payload) }),
   list: () => apiFetch('/donations'),
 };
-
+const usersAPI = {
+  profile: () => apiFetch('/users/profile'),
+  tenants: () => apiFetch('/users/tenants'),
+};
 const adminAPI = {
   stats: () => apiFetch('/admin/stats'),
   users: () => apiFetch('/admin/users'),
@@ -116,10 +134,12 @@ window.RentalPayAPI = {
   getUser,
   setUser,
   clearSession,
+  usersAPI,
   authAPI,
   propertiesAPI,
   enquiriesAPI,
   bookingsAPI,
+  agreementsAPI,
   favoritesAPI,
   donationsAPI,
   adminAPI,

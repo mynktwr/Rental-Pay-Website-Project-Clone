@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     propertiesAPI,
     enquiriesAPI,
     bookingsAPI,
+    agreementsAPI,
+    usersAPI,
     favoritesAPI,
     adminAPI,
   } = window.RentalPayAPI;
@@ -93,11 +95,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
       `;
     } else if (user.role === 'OWNER') {
-      const [{ properties }, { enquiries }, { bookings }] = await Promise.all([
-        propertiesAPI.list({ ownerOnly: 'true' }),
-        enquiriesAPI.ownerList(),
-        bookingsAPI.ownerList(),
-      ]);
+     const [{ properties }, { enquiries }, { bookings }, { agreements }, { tenants }] = await Promise.all([
+  propertiesAPI.list({ ownerOnly: 'true' }),
+  enquiriesAPI.ownerList(),
+  bookingsAPI.ownerList(),
+  agreementsAPI.ownerList(),
+  usersAPI.tenants(),
+]);
 
       statsGrid.innerHTML = `
         <div class="stat-card"><span>My Properties</span><strong>${properties.length}</strong></div>
@@ -131,7 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <h3>Tenant Enquiries</h3>
           <div class="table-wrap">
             <table class="dash-table">
-              <thead><tr><th>Property</th><th>Visitor</th><th>Message</th><th>Status</th></tr></thead>
+              <thead><tr><th>Property</th><th>Visitor</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${enquiries.length ? enquiries.map((e) => `
                   <tr>
@@ -139,7 +143,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td>${e.visitor_name || e.tenant?.full_name || 'Guest'} (${e.visitor_email || ''})</td>
                     <td>${e.message}</td>
                     <td><span class="pill">${e.status}</span></td>
-                  </tr>`).join('') : '<tr><td colspan="4">No enquiries received yet.</td></tr>'}
+                    <td>
+  <button class="btn-sm"
+    data-enquiry-id="${e.id}"
+    data-enquiry-status="RESPONDED">Responded</button>
+
+  <button class="btn-sm"
+    data-enquiry-id="${e.id}"
+    data-enquiry-status="CLOSED">Close</button>
+</td>
+                  </tr>`).join('') : '<tr><td colspan="5">No enquiries received yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -165,14 +178,100 @@ document.addEventListener('DOMContentLoaded', async () => {
             </table>
           </div>
         </div>
+        <div class="dash-panel">
+  <h3>Create Rental Agreement</h3>
+
+  <form id="agreementForm" class="form-grid">
+
+    <div class="form-group">
+      <label>Select Property</label>
+      <select name="property_id" required>
+        <option value="">Choose Property</option>
+        ${properties.map(p => `
+          <option value="${p.id}">
+            ${p.title} - ₹${Number(p.monthly_rent)}
+          </option>
+        `).join('')}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Select Tenant</label>
+      <select name="tenant_id" required>
+        <option value="">Choose Tenant</option>
+        ${tenants.map(t => `
+          <option value="${t.id}">
+            ${t.full_name} (${t.email})
+          </option>
+        `).join('')}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Security Deposit (₹)</label>
+      <input type="number" name="security_deposit"
+        min="0" value="0" required>
+    </div>
+
+    <div class="form-group">
+      <label>Agreement Start Date</label>
+      <input type="date" name="start_date" required>
+    </div>
+
+    <div class="form-group">
+      <label>Agreement End Date</label>
+      <input type="date" name="end_date" required>
+    </div>
+
+    <div class="form-group">
+      <label>Agreement Terms</label>
+      <textarea name="terms" rows="5" required
+        placeholder="Enter rent conditions, notice period, maintenance rules and other terms..."></textarea>
+    </div>
+
+    <button type="submit" class="btn-rp btn-primary-rp">
+      Create Agreement
+    </button>
+  </form>
+</div>
+
+<div class="dash-panel">
+  <h3>My Rental Agreements</h3>
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Tenant</th>
+          <th>Monthly Rent</th>
+          <th>Deposit</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${agreements.length ? agreements.map(a => `
+          <tr>
+            <td>${a.property?.title || 'Property'}</td>
+            <td>${a.tenant?.full_name || 'Tenant'}</td>
+            <td>₹${Number(a.monthly_rent)}</td>
+            <td>₹${Number(a.security_deposit)}</td>
+            <td><span class="pill">${a.status}</span></td>
+          </tr>
+        `).join('') : `
+          <tr><td colspan="5">No agreements created yet.</td></tr>
+        `}
+      </tbody>
+    </table>
+  </div>
+</div>
       `;
     } else {
-      const [{ favorites }, { enquiries }, { bookings }] = await Promise.all([
-        favoritesAPI.list(),
-        enquiriesAPI.mine(),
-        bookingsAPI.mine(),
-      ]);
-
+     const [{ favorites }, { enquiries }, { bookings }, { agreements }] = await Promise.all([
+  favoritesAPI.list(),
+  enquiriesAPI.mine(),
+  bookingsAPI.mine(),
+  agreementsAPI.mine(),
+]);
       statsGrid.innerHTML = `
         <div class="stat-card"><span>Saved Favorites</span><strong>${favorites.length}</strong></div>
         <div class="stat-card"><span>My Enquiries</span><strong>${enquiries.length}</strong></div>
@@ -216,20 +315,120 @@ document.addEventListener('DOMContentLoaded', async () => {
           <h3>My Visit Requests</h3>
           <div class="table-wrap">
             <table class="dash-table">
-              <thead><tr><th>Property</th><th>Date</th><th>Status</th></tr></thead>
+              <thead>
+  <tr>
+    <th>Property</th>
+    <th>Date</th>
+    <th>Status</th>
+    <th>Action</th>
+  </tr>
+</thead>
               <tbody>
                 ${bookings.length ? bookings.map((b) => `
                   <tr>
                     <td>${b.property?.title || 'Property'}</td>
                     <td>${new Date(b.booking_date).toLocaleDateString()}</td>
                     <td><span class="pill">${b.status}</span></td>
-                  </tr>`).join('') : '<tr><td colspan="3">No visit requests yet.</td></tr>'}
+                    <td>
+  ${
+    ['PENDING', 'APPROVED'].includes(b.status)
+      ? `<button class="btn-sm"
+          data-book-id="${b.id}"
+          data-book-status="CANCELLED">
+          Cancel Request
+        </button>`
+      : '—'
+  }
+</td>
+                  </tr>`).join('') : '<tr><td colspan="4">No visit requests yet.</td></tr>'}
               </tbody>
             </table>
           </div>
         </div>
+        <div class="dash-panel">
+  <h3>My Rental Agreements</h3>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Monthly Rent</th>
+          <th>Deposit</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${agreements.length ? agreements.map(a => `
+          <tr>
+            <td>${a.property?.title || 'Property'}</td>
+            <td>₹${Number(a.monthly_rent)}</td>
+            <td>₹${Number(a.security_deposit)}</td>
+            <td>${new Date(a.start_date).toLocaleDateString()}</td>
+            <td>${new Date(a.end_date).toLocaleDateString()}</td>
+            <td><span class="pill">${a.status}</span></td>
+            <td>
+              ${
+                a.status === 'PENDING'
+                  ? `<button class="btn-sm"
+                      data-agreement-id="${a.id}"
+                      data-agreement-status="ACTIVE">
+                      Accept
+                    </button>`
+                  : '—'
+              }
+            </td>
+          </tr>
+        `).join('') : `
+          <tr>
+            <td colspan="7">No rental agreements received.</td>
+          </tr>
+        `}
+      </tbody>
+    </table>
+  </div>
+</div>
+
       `;
     }
+const agreementForm = document.querySelector('#agreementForm');
+
+if (agreementForm) {
+  agreementForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(agreementForm);
+
+    const payload = {
+      property_id: Number(formData.get('property_id')),
+      tenant_id: Number(formData.get('tenant_id')),
+      security_deposit: Number(formData.get('security_deposit')),
+      start_date: formData.get('start_date'),
+      end_date: formData.get('end_date'),
+      terms: formData.get('terms').trim(),
+    };
+
+    if (
+      new Date(payload.end_date) <=
+      new Date(payload.start_date)
+    ) {
+      alert('End date must be after start date.');
+      return;
+    }
+
+    try {
+      await agreementsAPI.create(payload);
+      alert('Rental Agreement created successfully!');
+      window.location.reload();
+    } catch (error) {
+      alert(error.message || 'Unable to create agreement.');
+    }
+  });
+}
 
     // Bind delete property & booking status actions
     contentArea.addEventListener('click', async (e) => {
@@ -238,11 +437,46 @@ document.addEventListener('DOMContentLoaded', async () => {
         await propertiesAPI.remove(delId);
         window.location.reload();
       }
-      const bookId = e.target.dataset?.bookId;
-      const bookStatus = e.target.dataset?.bookStatus;
-      if (bookId && bookStatus) {
-        await bookingsAPI.updateStatus(bookId, bookStatus);
-        window.location.reload();
+     const bookingButton = e.target.closest('[data-book-id]');
+
+if (bookingButton) {
+  const bookId = bookingButton.dataset.bookId;
+  const bookStatus = bookingButton.dataset.bookStatus;
+
+  try {
+    await bookingsAPI.updateStatus(bookId, bookStatus);
+    window.location.reload();
+  } catch (error) {
+    alert(error.message || 'Unable to update booking status.');
+  }
+}
+const agreementButton = e.target.closest('[data-agreement-id]');
+
+if (agreementButton) {
+  try {
+    await agreementsAPI.updateStatus(
+      agreementButton.dataset.agreementId,
+      agreementButton.dataset.agreementStatus
+    );
+
+    alert('Agreement accepted successfully!');
+    window.location.reload();
+  } catch (error) {
+    alert(error.message || 'Unable to update agreement.');
+  }
+}
+      const enquiryButton = e.target.closest('[data-enquiry-id]');
+
+      if (enquiryButton) {
+        const enquiryId = enquiryButton.dataset.enquiryId;
+        const status = enquiryButton.dataset.enquiryStatus;
+
+        try {
+          await enquiriesAPI.updateStatus(enquiryId, status);
+          window.location.reload();
+        } catch (error) {
+          alert(error.message || 'Unable to update enquiry status.');
+        }
       }
     });
   } catch (err) {

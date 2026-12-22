@@ -16,7 +16,20 @@ async function createEnquiry(req, res, next) {
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
+// Only tenants and guests can send enquiries.
+// Owners and admins cannot use the tenant enquiry form.
+if (req.user && req.user.role !== 'TENANT') {
+  return res.status(403).json({
+    error: 'Only tenants can send property enquiries.'
+  });
+}
 
+// An owner cannot enquire about their own property.
+if (req.user && property.owner_id === req.user.id) {
+  return res.status(403).json({
+    error: 'You cannot send an enquiry for your own property.'
+  });
+}
     const enquiry = await prisma.enquiry.create({
       data: {
         property_id: property.id,

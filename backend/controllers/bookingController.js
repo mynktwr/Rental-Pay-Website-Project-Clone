@@ -17,7 +17,17 @@ async function createBooking(req, res, next) {
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
+if (req.user.role !== 'TENANT') {
+  return res.status(403).json({
+    error: 'Only tenants can send booking requests.'
+  });
+}
 
+if (property.owner_id === req.user.id) {
+  return res.status(403).json({
+    error: 'You cannot book your own property.'
+  });
+}
     const booking = await prisma.booking.create({
       data: {
         property_id: property.id,
@@ -74,25 +84,65 @@ async function getOwnerBookings(req, res, next) {
 async function updateBookingStatus(req, res, next) {
   try {
     const id = Number(req.params.id);
-    const { status } = z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']) }).parse(req.body);
+
+    const { status } = z.object({
+      status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])
+    }).parse(req.body);
 
     const existing = await prisma.booking.findUnique({
       where: { id },
       include: { property: true },
     });
+
     if (!existing) {
-      return res.status(404).json({ error: 'Booking request not found.' });
+      return res.status(404).json({
+        error: 'Booking request not found.'
+      });
     }
+
+    const isAdmin = req.user.role === 'ADMIN';
 
     const isOwner = existing.property.owner_id === req.user.id;
-    const isTenantCancelling = existing.tenant_id === req.user.id && status === 'CANCELLED';
 
-    if (!isOwner && !isTenantCancelling && req.user.role !== 'ADMIN') {
-      return res.status(403).json({ error: 'Not authorized to modify this booking.' });
+    const isTenant = existing.tenant_id === req.user.id;
+
+    // Owner can approve or reject only pending requests
+    if (isOwner && !isAdmin) {
+      if (existing.status !== 'PENDING' ||
+          !['APPROVED', 'REJECTED'].includes(status)) {
+        return res.status(400).json({
+          error: 'Owner can only approve or reject pending requests.'
+        });
+      }
     }
 
-    const booking = await prisma.booking.update({ where: { id }, data: { status } });
-    res.json({ message: 'Booking status updated.', booking });
+    // Tenant can cancel only pending or approved requests
+    else if (isTenant && !isAdmin) {
+      if (status !== 'CANCELLED' ||
+          !['PENDING', 'APPROVED'].includes(existing.status)) {
+        return res.status(400).json({
+          error: 'You cannot cancel this booking request.'
+        });
+      }
+    }
+
+    // Other users are not authorized
+    else if (!isAdmin) {
+      return res.status(403).json({
+        error: 'Not authorized to modify this booking.'
+      });
+    }
+
+    const booking = await prisma.booking.update({
+      where: { id },
+      data: { status },
+    });
+
+    res.json({
+      message: 'Booking status updated.',
+      booking
+    });
+
   } catch (err) {
     next(err);
   }
