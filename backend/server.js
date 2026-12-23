@@ -11,7 +11,9 @@ const bookingRoutes = require('./routes/bookingRoutes');
 const agreementRoutes = require('./routes/agreementRoutes');
 const favoriteRoutes = require('./routes/favoriteRoutes');
 const donationRoutes = require('./routes/donationRoutes');
+const institiutionRoutes = require('./routes/institutionRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -44,8 +46,9 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/agreements', agreementRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/donations', donationRoutes);
+app.use('/api/institutions', institiutionRoutes);
 app.use('/api/admin', adminRoutes);
-
+app.use('/api/payments', paymentRoutes);
 // Error Handling for API
 app.use('/api', notFound);
 app.use(errorHandler);

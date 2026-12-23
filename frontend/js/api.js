@@ -148,6 +148,24 @@ const donationsAPI = {
   create: (payload) => apiFetch('/donations', { method: 'POST', body: JSON.stringify(payload) }),
   list: () => apiFetch('/donations'),
 };
+const paymentsAPI = {
+  create: (payload) =>
+    apiFetch('/payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  complete: (id, outcome) =>
+    apiFetch(`/payments/${id}/complete`, {
+      method: 'PATCH',
+      body: JSON.stringify({ outcome }),
+    }),
+
+  mine: () => apiFetch('/payments/my'),
+  owner: () => apiFetch('/payments/owner'),
+
+  all: () => apiFetch('/payments/all'),
+};
 const usersAPI = {
   profile: () => apiFetch('/users/profile'),
   tenants: () => apiFetch('/users/tenants'),
@@ -174,5 +192,6 @@ window.RentalPayAPI = {
   agreementsAPI,
   favoritesAPI,
   donationsAPI,
+  paymentsAPI,
   adminAPI,
 };

@@ -17,6 +17,8 @@ model User {
   created_at         DateTime          @default(now())
   bookings           Booking[]
   donations          Donation[]
+  institution_submissions Institution[] @relation("InstitutionSubmitter")
+  payments           Payment[]
   received_enquiries Enquiry[]         @relation("OwnerEnquiries")
   sent_enquiries     Enquiry[]         @relation("TenantEnquiries")
   favorites          Favorite[]
@@ -124,17 +126,49 @@ model Booking {
 model Donation {
   id                Int            @id @default(autoincrement())
   user_id           Int?
+  institution_id    Int?
   donor_name        String?        @db.VarChar(120)
+  community_name    String?        @db.VarChar(120)
   amount            Decimal        @db.Decimal(10, 2)
   payment_reference String         @unique @db.VarChar(120)
   status            DonationStatus @default(COMPLETED)
   created_at        DateTime       @default(now())
   user              User?          @relation(fields: [user_id], references: [id])
+  institution       Institution?   @relation(fields: [institution_id], references: [id], onDelete: Restrict)
 
   @@index([user_id], map: "donations_user_id_fkey")
+  @@index([institution_id])
   @@map("donations")
+  
 }
+model Institution {
+  id                  Int               @id @default(autoincrement())
+  institution_name    String            @db.VarChar(180)
+  category            String            @db.VarChar(120)
+  registration_number String?           @unique @db.VarChar(120)
+  address             String            @db.Text
+  purpose             String            @db.Text
+  contact_person      String            @db.VarChar(120)
+  email               String            @db.VarChar(160)
+  phone               String            @db.VarChar(30)
+  website             String?           @db.VarChar(255)
+  document_url        String?           @db.VarChar(500)
 
+  status              InstitutionStatus @default(PENDING)
+  admin_note          String?            @db.Text
+  verified_at         DateTime?
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
+
+  submitted_by_user_id Int?
+  submitted_by         User?              @relation("InstitutionSubmitter", fields: [submitted_by_user_id], references: [id], onDelete: SetNull)
+
+  donations            Donation[]
+
+  @@index([status])
+  @@index([category])
+  @@map("institutions")
+}
 enum Role {
   ADMIN
   OWNER
@@ -170,6 +204,11 @@ enum DonationStatus {
   PENDING
   COMPLETED
   FAILED
+}
+enum InstitutionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum AgreementStatus {
@@ -215,9 +254,41 @@ model RentalAgreement {
   property Property @relation(fields: [property_id], references: [id], onDelete: Cascade)
   owner    User     @relation("AgreementOwner", fields: [owner_id], references: [id], onDelete: Cascade)
   tenant   User     @relation("AgreementTenant", fields: [tenant_id], references: [id], onDelete: Cascade)
-
+  payments Payment[]
   @@index([property_id])
   @@index([owner_id])
   @@index([tenant_id])
   @@map("rental_agreements")
+}
+model Payment {
+  id                Int           @id @default(autoincrement())
+  user_id           Int
+  agreement_id      Int?
+  payment_type      PaymentType
+  amount            Decimal       @db.Decimal(10, 2)
+  status            PaymentStatus @default(PENDING)
+  payment_reference String        @unique @db.VarChar(120)
+  payment_method    String        @default("DEMO") @db.VarChar(40)
+  description       String?       @db.VarChar(255)
+  created_at        DateTime      @default(now())
+
+  user      User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  agreement RentalAgreement? @relation(fields: [agreement_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id])
+  @@index([agreement_id])
+  @@index([status])
+  @@map("payments")
+}
+
+enum PaymentType {
+  RENT
+  SECURITY_DEPOSIT
+  VOLUNTARY_CONTRIBUTION
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
 }

@@ -3,18 +3,20 @@
 // ==========================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const {
-    getToken,
-    getUser,
-    clearSession,
-    propertiesAPI,
-    enquiriesAPI,
-    bookingsAPI,
-    agreementsAPI,
-    usersAPI,
-    favoritesAPI,
-    adminAPI,
-  } = window.RentalPayAPI;
+ const {
+  getToken,
+  getUser,
+  clearSession,
+  propertiesAPI,
+  enquiriesAPI,
+  bookingsAPI,
+  agreementsAPI,
+  usersAPI,
+  favoritesAPI,
+  adminAPI,
+  paymentsAPI,
+  donationsAPI,
+} = window.RentalPayAPI;
 
   if (!getToken() || !getUser()) {
     window.location.href = '/pages/login.html';
@@ -40,19 +42,40 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     if (user.role === 'ADMIN') {
-      const [{ stats }, { users }, { properties }] = await Promise.all([
-        adminAPI.stats(),
-        adminAPI.users(),
-        adminAPI.properties(),
-      ]);
+     const [
+  { stats },
+  { users },
+  { properties },
+  paymentResponse
+] = await Promise.all([
+  adminAPI.stats(),
+  adminAPI.users(),
+  adminAPI.properties(),
+  paymentsAPI.all(),
+]);
 
+const allPayments = paymentResponse.payments || paymentResponse;
       statsGrid.innerHTML = `
         <div class="stat-card"><span>Total Users</span><strong>${stats.totalUsers}</strong></div>
         <div class="stat-card"><span>Total Properties</span><strong>${stats.totalProperties}</strong></div>
         <div class="stat-card"><span>Available</span><strong>${stats.availableProperties}</strong></div>
         <div class="stat-card"><span>Pending</span><strong>${stats.pendingProperties}</strong></div>
-        <div class="stat-card"><span>Enquiries</span><strong>${stats.totalEnquiries}</strong></div>
-        <div class="stat-card"><span>Bookings</span><strong>${stats.totalBookings}</strong></div>
+        <div class="stat-card"><span>Total Enquiries</span><strong>${stats.totalEnquiries}</strong></div>
+        <div class="stat-card"><span>Total Bookings</span><strong>${stats.totalBookings}</strong></div>
+        <div class="stat-card">
+  <span>Total Transactions</span>
+  <strong>${allPayments.length}</strong>
+</div>
+
+<div class="stat-card">
+  <span>Successful Payments</span>
+  <strong>${allPayments.filter(p => p.status === 'SUCCESS').length}</strong>
+</div>
+
+<div class="stat-card">
+  <span>Failed Payments</span>
+  <strong>${allPayments.filter(p => p.status === 'FAILED').length}</strong>
+</div>
       `;
 
       contentArea.innerHTML = `
@@ -93,22 +116,109 @@ document.addEventListener('DOMContentLoaded', async () => {
             </table>
           </div>
         </div>
+
+        <!-- ADMIN TRANSACTION MANAGEMENT -->
+        <div class="dash-panel">
+          <h3>Manage Transactions</h3>
+
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>Payment ID</th>
+                  <th>Tenant</th>
+                  <th>Payment Type</th>
+                  <th>Amount</th>
+                  <th>Payment Method</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  allPayments.length
+                    ? allPayments.map(p => `
+                      <tr>
+                        <td>${p.payment_reference || p.id}</td>
+                        <td>${p.user?.full_name || 'Tenant'}</td>
+                        <td>${p.payment_type.replaceAll('_', ' ')}</td>
+                        <td>₹${Number(p.amount).toFixed(2)}</td>
+                        <td>${p.payment_method || 'DEMO'}</td>
+                        <td><span class="pill">${p.status}</span></td>
+                        <td>${new Date(p.created_at).toLocaleDateString()}</td>
+                      </tr>
+                    `).join('')
+                    : `
+                      <tr>
+                        <td colspan="7">No transactions available.</td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
       `;
     } else if (user.role === 'OWNER') {
-     const [{ properties }, { enquiries }, { bookings }, { agreements }, { tenants }] = await Promise.all([
+    const [
+  { properties },
+  { enquiries },
+  { bookings },
+  { agreements },
+  { tenants },
+  paymentResponse
+] = await Promise.all([
   propertiesAPI.list({ ownerOnly: 'true' }),
   enquiriesAPI.ownerList(),
   bookingsAPI.ownerList(),
   agreementsAPI.ownerList(),
   usersAPI.tenants(),
+  paymentsAPI.owner(),
 ]);
 
-      statsGrid.innerHTML = `
-        <div class="stat-card"><span>My Properties</span><strong>${properties.length}</strong></div>
-        <div class="stat-card"><span>Received Enquiries</span><strong>${enquiries.length}</strong></div>
-        <div class="stat-card"><span>Visit Requests</span><strong>${bookings.length}</strong></div>
-      `;
+const ownerPayments = paymentResponse.payments || paymentResponse || [];
 
+      const successfulOwnerPayments = ownerPayments.filter(
+  p => p.status === 'SUCCESS'
+);
+
+const totalOwnerCollection = successfulOwnerPayments.reduce(
+  (total, p) => total + Number(p.amount),
+  0
+);
+
+statsGrid.innerHTML = `
+  <div class="stat-card">
+    <span>My Properties</span>
+    <strong>${properties.length}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Received Enquiries</span>
+    <strong>${enquiries.length}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Visit Requests</span>
+    <strong>${bookings.length}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Total Transactions</span>
+    <strong>${ownerPayments.length}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Successful Payments</span>
+    <strong>${successfulOwnerPayments.length}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Successful Collection</span>
+    <strong>₹${totalOwnerCollection.toFixed(2)}</strong>
+  </div>
+`;
       contentArea.innerHTML = `
         <div class="dash-panel">
           <div class="panel-head">
@@ -352,18 +462,68 @@ document.addEventListener('DOMContentLoaded', async () => {
     </table>
   </div>
 </div>
+<!-- OWNER PAYMENT HISTORY -->
+<div class="dash-panel">
+
+  <h3>Tenant Payment History</h3>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+
+      <thead>
+        <tr>
+          <th>Payment Reference</th>
+          <th>Tenant</th>
+          <th>Property</th>
+          <th>Payment Type</th>
+          <th>Amount</th>
+          <th>Payment Method</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          ownerPayments.length
+            ? ownerPayments.map(p => `
+              <tr>
+                <td>${p.payment_reference || p.id}</td>
+                <td>${p.user?.full_name || 'Tenant'}</td>
+                <td>${p.agreement?.property?.title || 'Property'}</td>
+                <td>${(p.payment_type || '').replaceAll('_', ' ')}</td>
+                <td>₹${Number(p.amount).toFixed(2)}</td>
+                <td>${p.payment_method || 'DEMO'}</td>
+                <td><span class="pill">${p.status}</span></td>
+                <td>${new Date(p.created_at).toLocaleDateString()}</td>
+              </tr>
+            `).join('')
+            : `
+              <tr>
+                <td colspan="8">No tenant payments available yet.</td>
+              </tr>
+            `
+        }
+      </tbody>
+
+    </table>
+  </div>
+
+</div>
       `;
     } else {
-     const [{ favorites }, { enquiries }, { bookings }, { agreements }] = await Promise.all([
+     const [{ favorites }, { enquiries }, { bookings }, { agreements }, { payments }] = await Promise.all([
   favoritesAPI.list(),
   enquiriesAPI.mine(),
   bookingsAPI.mine(),
   agreementsAPI.mine(),
+  paymentsAPI.mine(),
 ]);
       statsGrid.innerHTML = `
         <div class="stat-card"><span>Saved Favorites</span><strong>${favorites.length}</strong></div>
         <div class="stat-card"><span>My Enquiries</span><strong>${enquiries.length}</strong></div>
         <div class="stat-card"><span>Visit Requests</span><strong>${bookings.length}</strong></div>
+        <div class="stat-card"><span>My Payments</span><strong>${payments.length}</strong></div>
       `;
 
       contentArea.innerHTML = `
@@ -464,6 +624,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   Owner: ${a.owner_signature ? 'Signed' : 'Pending'}<br>
   Tenant: ${a.tenant_signature ? 'Signed' : 'Pending'}
 </td>
+
            <td>
   ${
     a.status === 'PENDING'
@@ -474,6 +635,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         </button>`
       : ''
   }
+  ${
+  a.status === 'ACTIVE'
+    ? `
+      <button class="btn-sm"
+        data-pay-rent="${a.id}">
+        Pay Monthly Rent
+      </button>
+
+      ${
+        Number(a.security_deposit) > 0
+          ? `<button class="btn-sm"
+              data-pay-deposit="${a.id}">
+              Pay Security Deposit
+            </button>`
+          : ''
+      }
+    `
+    : ''
+}
 <button
   class="btn-sm"
   data-sign-agreement="${a.id}"
@@ -494,13 +674,308 @@ document.addEventListener('DOMContentLoaded', async () => {
     </table>
   </div>
 </div>
+<div class="dash-panel">
+  <h3>My Payment History</h3>
 
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Payment ID</th>
+          <th>Payment Type</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Receipt</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          payments.length
+              ? payments.map(p => `
+                <tr>
+                  <td>${p.payment_reference || p.id}</td>
+                  <td>${p.payment_type.replaceAll('_', ' ')}</td>
+                  <td>₹${Number(p.amount).toFixed(2)}</td>
+                  <td><span class="pill">${p.status}</span></td>
+                  <td>${new Date(p.created_at).toLocaleDateString()}</td>
+                  <td>
+                  ${
+                    p.status === 'SUCCESS'
+                    ? `<button class="btn-sm" data-payment-receipt="${p.id}">
+                        Download Receipt
+                      </button>`
+                    : 'NOT AVAILABLE'
+                  }
+                  </td>
+                </tr>
+              `).join('')
+            : '<tr><td colspan="6">No payment history available.</td></tr>'
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
       `;
     }
     // =====================================================
 // RENTAL PAY - DIGITAL SIGNATURE PAD
 // =====================================================
+// =====================================================
+// RENTAL PAY - CUSTOM DEMO PAYMENT MODAL
+// =====================================================
 
+function openDemoPaymentModal(paymentType, amount) {
+  return new Promise((resolve) => {
+
+    const oldModal = document.querySelector('#demoPaymentModal');
+    if (oldModal) oldModal.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'demoPaymentModal';
+
+    modal.innerHTML = `
+      <div style="
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.65);
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        z-index:99999;
+        padding:20px;
+      ">
+        <div style="
+          background:white;
+          width:100%;
+          max-width:420px;
+          padding:25px;
+          border-radius:14px;
+          text-align:center;
+          color:#111827;
+        ">
+
+          <h2>Demo Payment</h2>
+
+          <p>Payment Type</p>
+          <h3>${paymentType.replaceAll('_', ' ')}</h3>
+
+          <p>Payment Amount</p>
+          <h2 style="color:#2563eb;">
+            ₹${Number(amount).toFixed(2)}
+          </h2>
+
+          <p style="font-size:13px;color:#666;">
+            This is a college demo payment.
+            No real money will be deducted.
+          </p>
+
+          <button id="demoPaymentSuccess"
+            style="background:#16a34a;color:white;padding:12px;border:0;border-radius:7px;margin:5px;cursor:pointer;">
+            Simulate Success
+          </button>
+
+          <button id="demoPaymentFailed"
+            style="background:#dc2626;color:white;padding:12px;border:0;border-radius:7px;margin:5px;cursor:pointer;">
+            Simulate Failure
+          </button>
+
+          <br><br>
+
+          <button id="demoPaymentCancel"
+            style="padding:9px 18px;cursor:pointer;">
+            Cancel
+          </button>
+
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.querySelector('#demoPaymentSuccess')
+      .addEventListener('click', () => {
+        modal.remove();
+        resolve('SUCCESS');
+      });
+
+    document.querySelector('#demoPaymentFailed')
+      .addEventListener('click', () => {
+        modal.remove();
+        resolve('FAILED');
+      });
+
+    document.querySelector('#demoPaymentCancel')
+      .addEventListener('click', () => {
+        modal.remove();
+        resolve('FAILED');
+      });
+
+  });
+}
+// ======================================
+// RENTAL PAY - PAYMENT RECEIPT
+// ======================================
+
+function generatePaymentReceipt(payment) {
+
+  const receiptWindow = window.open('', '_blank');
+
+  if (!receiptWindow) {
+    alert('Please allow pop-ups to download the receipt.');
+    return;
+  }
+
+  const receiptDate = new Date(
+    payment.created_at
+  ).toLocaleString();
+
+  const paymentType = payment.payment_type
+    .replaceAll('_', ' ');
+
+  receiptWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Rental Pay Payment Receipt</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          background: #f3f4f6;
+          padding: 30px;
+          color: #111827;
+        }
+
+        .receipt {
+          max-width: 650px;
+          margin: auto;
+          background: white;
+          padding: 35px;
+          border-radius: 12px;
+          border: 1px solid #ddd;
+        }
+
+        h1 {
+          text-align: center;
+          color: #2563eb;
+        }
+
+        .success {
+          text-align: center;
+          color: #16a34a;
+          font-weight: bold;
+          margin: 20px 0;
+        }
+
+        .details {
+          margin-top: 25px;
+        }
+
+        .details p {
+          padding: 12px 0;
+          border-bottom: 1px solid #eee;
+        }
+
+        .amount {
+          font-size: 25px;
+          font-weight: bold;
+          color: #2563eb;
+        }
+
+        .footer {
+          margin-top: 30px;
+          text-align: center;
+          color: #666;
+          font-size: 13px;
+        }
+
+        @media print {
+          body {
+            background: white;
+            padding: 0;
+          }
+
+          .receipt {
+            border: none;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+
+      <div class="receipt">
+
+        <h1>RENTAL PAY</h1>
+
+        <h2 style="text-align:center;">
+          Payment Receipt
+        </h2>
+
+        <div class="success">
+          PAYMENT SUCCESSFUL
+        </div>
+
+        <div class="details">
+
+          <p>
+            <strong>Receipt ID:</strong>
+            ${payment.payment_reference || payment.id}
+          </p>
+
+          <p>
+            <strong>Payment Type:</strong>
+            ${paymentType}
+          </p>
+
+          <p>
+            <strong>Amount Paid:</strong>
+            <span class="amount">
+              ₹${Number(payment.amount).toFixed(2)}
+            </span>
+          </p>
+
+          <p>
+            <strong>Payment Status:</strong>
+            ${payment.status}
+          </p>
+
+          <p>
+            <strong>Payment Method:</strong>
+            ${payment.payment_method || 'DEMO'}
+          </p>
+
+          <p>
+            <strong>Payment Date:</strong>
+            ${receiptDate}
+          </p>
+
+        </div>
+
+        <div class="footer">
+          This is a computer-generated college demo receipt.
+          <br>
+          No real money was deducted.
+          <br><br>
+          Thank you for using Rental Pay!
+        </div>
+
+        <div style="text-align:center;margin-top:25px;">
+          <button onclick="window.print()">
+            Print / Save as PDF
+          </button>
+        </div>
+
+      </div>
+
+    </body>
+    </html>
+  `);
+
+  receiptWindow.document.close();
+}
 function openSignaturePad(agreementId) {
   const oldModal = document.querySelector('#signatureModal');
 
@@ -712,6 +1187,129 @@ if (agreementForm) {
 
     // Bind delete property & booking status actions
     contentArea.addEventListener('click', async (e) => {
+      // ======================================
+// ======================================
+// DEMO RENT AND DEPOSIT PAYMENT
+// ======================================
+
+const rentButton = e.target.closest('[data-pay-rent]');
+const depositButton = e.target.closest('[data-pay-deposit]');
+
+if (rentButton || depositButton) {
+
+  const button = rentButton || depositButton;
+
+  const agreementId = Number(
+    rentButton
+      ? rentButton.dataset.payRent
+      : depositButton.dataset.payDeposit
+  );
+
+  const paymentType = rentButton
+    ? 'RENT'
+    : 'SECURITY_DEPOSIT';
+
+  const buttonText = rentButton
+    ? 'Pay Monthly Rent'
+    : 'Pay Security Deposit';
+
+  try {
+    button.disabled = true;
+    button.textContent = 'Processing...';
+
+    const response = await paymentsAPI.create({
+      agreement_id: agreementId,
+      payment_type: paymentType
+    });
+
+    const payment = response.payment || response;
+    const paymentId = payment.id;
+
+    if (!paymentId) {
+      throw new Error('Payment ID not received from server.');
+    }
+
+    const outcome = await openDemoPaymentModal(
+      paymentType,
+      payment.amount
+    );
+
+    await paymentsAPI.complete(
+      paymentId,
+      outcome === 'SUCCESS' ? 'SUCCESS' : 'FAILED'
+    );
+
+    if (outcome === 'SUCCESS') {
+      alert('Demo Payment Successful!');
+    } else {
+      alert('Demo Payment Failed or Cancelled!');
+    }
+
+    window.location.reload();
+
+  } catch (error) {
+    console.error('Payment Error:', error);
+
+    alert(error.message || 'Payment could not be processed.');
+
+    button.disabled = false;
+    button.textContent = buttonText;
+  }
+
+  return;
+}
+// ======================================
+// DOWNLOAD PAYMENT RECEIPT
+// ======================================
+
+const receiptButton = e.target.closest(
+  '[data-payment-receipt]'
+);
+
+if (receiptButton) {
+
+  try {
+
+    receiptButton.disabled = true;
+    receiptButton.textContent = 'Loading...';
+
+    const response = await paymentsAPI.mine();
+
+    const myPayments = response.payments || response;
+
+    const paymentId = Number(
+      receiptButton.dataset.paymentReceipt
+    );
+
+    const selectedPayment = myPayments.find(
+      p => Number(p.id) === paymentId
+    );
+
+    if (!selectedPayment) {
+      throw new Error('Payment record not found.');
+    }
+
+    if (selectedPayment.status !== 'SUCCESS') {
+      throw new Error('Receipt is available only for successful payments.');
+    }
+
+    generatePaymentReceipt(selectedPayment);
+
+  } catch (error) {
+
+    console.error('Receipt Error:', error);
+
+    alert(error.message || 'Unable to generate receipt.');
+
+  } finally {
+
+    receiptButton.disabled = false;
+    receiptButton.textContent = 'Download Receipt';
+
+  }
+
+  return;
+}
       // Digital Signature Button
 const signButton = e.target.closest('[data-sign-agreement]');
 

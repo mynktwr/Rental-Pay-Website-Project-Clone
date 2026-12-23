@@ -71,9 +71,28 @@
           <input type="text" id="donateName" placeholder="Your name" required />
         </div>
         <div class="form-group-rp" style="margin-bottom:0.75rem;">
-          <label for="donateAmount">Amount ($)</label>
-          <input type="number" id="donateAmount" min="1" placeholder="10" required />
-        </div>
+  <label for="donateCommunity">Choose Community</label>
+  <select id="donateCommunity" required>
+    <option value="">Select a Community</option>
+    <option value="Education Support">Education Support</option>
+    <option value="Food & Hunger Relief">Food & Hunger Relief</option>
+    <option value="Healthcare Support">Healthcare Support</option>
+    <option value="Environment & Nature">Environment & Nature</option>
+    <option value="Women & Child Welfare">Women & Child Welfare</option>
+  </select>
+</div>
+
+<div class="form-group-rp" style="margin-bottom:0.75rem;">
+  <label for="donateAmount">Donation Amount (₹)</label>
+  <input
+    type="number"
+    id="donateAmount"
+    min="1"
+    step="1"
+    placeholder="Enter donation amount"
+    required
+  />
+</div>
         <div class="form-feedback" id="donateFeedback"></div>
         <button type="submit" class="btn-rp btn-primary-rp" style="width:100%; margin-top:0.5rem;">Complete Donation</button>
       </form>
