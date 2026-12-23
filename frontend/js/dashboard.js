@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   adminAPI,
   paymentsAPI,
   donationsAPI,
+  institutionsAPI,
 } = window.RentalPayAPI;
 
   if (!getToken() || !getUser()) {
@@ -42,19 +43,32 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     if (user.role === 'ADMIN') {
-     const [
+   const [
   { stats },
   { users },
   { properties },
-  paymentResponse
+  paymentResponse,
+  institutionResponse,
+  donationReportResponse,
+  studentDonationResponse
 ] = await Promise.all([
   adminAPI.stats(),
   adminAPI.users(),
   adminAPI.properties(),
   paymentsAPI.all(),
+  institutionsAPI.all(),
+  donationsAPI.adminReport(),
+  donationsAPI.studentDonationList(),
 ]);
+const donationReport = donationReportResponse.report || {};
+const studentDonations = studentDonationResponse.donations || [];
 
-const allPayments = paymentResponse.payments || paymentResponse;
+const allPayments = paymentResponse.payments || paymentResponse || [];
+
+const allInstitutions =
+  institutionResponse.institutions || [];
+  const categoryWiseDonations = donationReport.category_wise || [];
+const institutionWiseDonations = donationReport.institution_wise || [];
       statsGrid.innerHTML = `
         <div class="stat-card"><span>Total Users</span><strong>${stats.totalUsers}</strong></div>
         <div class="stat-card"><span>Total Properties</span><strong>${stats.totalProperties}</strong></div>
@@ -75,6 +89,25 @@ const allPayments = paymentResponse.payments || paymentResponse;
 <div class="stat-card">
   <span>Failed Payments</span>
   <strong>${allPayments.filter(p => p.status === 'FAILED').length}</strong>
+</div>
+<div class="stat-card">
+  <span>Total Donations</span>
+  <strong>${donationReport.total_donations || 0}</strong>
+</div>
+
+<div class="stat-card">
+  <span>Donation Amount (Demo)</span>
+  <strong>₹${Number(donationReport.total_amount || 0).toFixed(2)}</strong>
+</div>
+
+<div class="stat-card">
+  <span>Registered Student Donors</span>
+  <strong>${donationReport.total_registered_student_donors || 0}</strong>
+</div>
+
+<div class="stat-card">
+  <span>Guest Donations</span>
+  <strong>${donationReport.total_guest_donations || 0}</strong>
 </div>
       `;
 
@@ -158,7 +191,228 @@ const allPayments = paymentResponse.payments || paymentResponse;
               </tbody>
             </table>
           </div>
+          </div>
+          <!-- INSTITUTION MANAGEMENT -->
+        <div class="dash-panel">
+         <div class="panel-head">
+  <h3>Manage Donation Institutions</h3>
+
+  <a
+    href="/pages/institution-register.html"
+    class="btn-rp btn-primary-rp">
+    + Add Institution
+  </a>
+</div>
+
+          <p>
+            Review institution applications and manage their approval status.
+          </p>
+
+          <div class="table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>Institution</th>
+                  <th>Category</th>
+                  <th>Contact Person</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Submitted On</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  allInstitutions.length
+                    ? allInstitutions.map((institution) => `
+                      <tr>
+                        <td>${institution.institution_name}</td>
+                        <td>${institution.category}</td>
+                        <td>${institution.contact_person}</td>
+                        <td>${institution.email}</td>
+                        <td>
+                          <span class="pill">${institution.status}</span>
+                        </td>
+                        <td>
+                          ${new Date(institution.created_at).toLocaleDateString()}
+                        </td>
+                        <td>
+                        <button
+  class="btn-sm"
+  data-download-institution="${institution.id}">
+  Download Document
+</button>
+                          ${
+                            institution.status === 'PENDING'
+                              ? `
+                                <button
+                                  class="btn-sm"
+                                  data-approve-institution="${institution.id}">
+                                  Approve
+                                </button>
+
+                                <button
+                                  class="btn-sm"
+                                  data-reject-institution="${institution.id}">
+                                  Reject
+                                </button>
+                              `
+                              : 'No Action'
+                          }
+                        </td>
+                      </tr>
+                    `).join('')
+                    : `
+                      <tr>
+                        <td colspan="7">No institution applications found.</td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <p class="form-feedback">
+            Approval here is a project-demo review status, not proof of legal verification.
+          </p>
+      
         </div>
+        <!-- ADMIN DONATION REPORT -->
+<div class="dash-panel">
+  <h3>Donation Reports</h3>
+
+  <p>
+    Category-wise and institution-wise donation records.
+    All amounts shown here are academic demo records.
+  </p>
+
+  <h4>Category-wise Donation Report</h4>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Community Category</th>
+          <th>Total Donations</th>
+          <th>Total Amount</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          categoryWiseDonations.length
+            ? categoryWiseDonations.map(item => `
+              <tr>
+                <td>${item.category}</td>
+                <td>${item.total_donations}</td>
+                <td>₹${Number(item.total_amount).toFixed(2)}</td>
+              </tr>
+            `).join('')
+            : `
+              <tr>
+                <td colspan="3">No donation records available.</td>
+              </tr>
+            `
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h4>Institution-wise Donation Report</h4>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Institution Name</th>
+          <th>Category</th>
+          <th>Total Donations</th>
+          <th>Total Amount</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          institutionWiseDonations.length
+            ? institutionWiseDonations.map(item => `
+              <tr>
+                <td>${item.institution_name}</td>
+                <td>${item.category}</td>
+                <td>${item.total_donations}</td>
+                <td>₹${Number(item.total_amount).toFixed(2)}</td>
+              </tr>
+            `).join('')
+            : `
+              <tr>
+                <td colspan="4">No institution donation records available.</td>
+              </tr>
+            `
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- STUDENT-WISE DONATION LIST -->
+<div class="dash-panel">
+  <h3>Student-wise Donation History</h3>
+
+  <p>
+    Complete donation history of registered students and guest donors.
+  </p>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Student / Donor Name</th>
+          <th>Email</th>
+          <th>Institution</th>
+          <th>Category</th>
+          <th>Amount</th>
+          <th>Reference ID</th>
+          <th>Donor Type</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          studentDonations.length
+            ? studentDonations.map(donation => `
+              <tr>
+                <td>${donation.student_name}</td>
+                <td>${donation.student_email}</td>
+                <td>${donation.institution_name}</td>
+                <td>${donation.category}</td>
+                <td>₹${Number(donation.amount).toFixed(2)}</td>
+                <td>${donation.payment_reference}</td>
+                <td>${donation.donor_type}</td>
+                <td>
+                  <span class="pill">${donation.status}</span>
+                </td>
+                <td>
+                  ${new Date(donation.created_at).toLocaleDateString()}
+                </td>
+              </tr>
+            `).join('')
+            : `
+              <tr>
+                <td colspan="9">No student donation records available.</td>
+              </tr>
+            `
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="form-feedback">
+    Academic demo only. No actual money was collected, transferred or
+    disbursed to any institution.
+  </p>
+</div>
       `;
     } else if (user.role === 'OWNER') {
     const [
@@ -1317,6 +1571,109 @@ if (signButton) {
   const agreementId = signButton.dataset.signAgreement;
 
   openSignaturePad(agreementId);
+  return;
+}
+// ======================================
+      // APPROVE DONATION INSTITUTION
+      // ======================================
+      const approveButton = e.target.closest(
+        '[data-approve-institution]'
+      );
+
+      if (approveButton) {
+        const institutionId =
+          approveButton.dataset.approveInstitution;
+
+        const confirmed = confirm(
+          'Are you sure you want to approve this institution?'
+        );
+
+        if (!confirmed) return;
+
+        try {
+          approveButton.disabled = true;
+          approveButton.textContent = 'Approving...';
+
+          await institutionsAPI.approve(institutionId);
+
+          alert('Institution approved successfully.');
+          window.location.reload();
+
+        } catch (error) {
+          alert(error.message || 'Unable to approve institution.');
+
+          approveButton.disabled = false;
+          approveButton.textContent = 'Approve';
+        }
+
+        return;
+      }
+
+      // ======================================
+      // REJECT DONATION INSTITUTION
+      // ======================================
+      const rejectButton = e.target.closest(
+        '[data-reject-institution]'
+      );
+
+      if (rejectButton) {
+        const institutionId =
+          rejectButton.dataset.rejectInstitution;
+
+        const adminNote = prompt(
+          'Enter the reason for rejecting this institution:'
+        );
+
+        if (!adminNote || adminNote.trim().length < 3) {
+          alert('Please enter a rejection reason of at least 3 characters.');
+          return;
+        }
+
+        try {
+          rejectButton.disabled = true;
+          rejectButton.textContent = 'Rejecting...';
+
+          await institutionsAPI.reject(
+            institutionId,
+            adminNote.trim()
+          );
+
+          alert('Institution rejected successfully.');
+          window.location.reload();
+
+        } catch (error) {
+          alert(error.message || 'Unable to reject institution.');
+
+          rejectButton.disabled = false;
+          rejectButton.textContent = 'Reject';
+        }
+
+        return;
+      }
+      // DOWNLOAD INSTITUTION DOCUMENT
+const downloadButton = e.target.closest(
+  '[data-download-institution]'
+);
+
+if (downloadButton) {
+  const institutionId =
+    downloadButton.dataset.downloadInstitution;
+
+  try {
+    downloadButton.disabled = true;
+    downloadButton.textContent = 'Downloading...';
+
+    await institutionsAPI.downloadDocument(institutionId);
+
+  } catch (error) {
+    alert(
+      error.message || 'Unable to download institution document.'
+    );
+  } finally {
+    downloadButton.disabled = false;
+    downloadButton.textContent = 'Download Document';
+  }
+
   return;
 }
       const delId = e.target.dataset?.delProp;

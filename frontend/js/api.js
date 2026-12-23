@@ -147,6 +147,64 @@ const favoritesAPI = {
 const donationsAPI = {
   create: (payload) => apiFetch('/donations', { method: 'POST', body: JSON.stringify(payload) }),
   list: () => apiFetch('/donations'),
+  adminReport: () => apiFetch('/donations/admin/report'),
+
+studentDonationList: () => apiFetch('/donations/admin/student-list'),
+};
+const institutionsAPI = {
+  approved: () => apiFetch('/institutions/approved'),
+
+  register: (formData) =>
+    apiFetch('/institutions', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  pending: () => apiFetch('/institutions/admin/pending'),
+
+  all: () => apiFetch('/institutions/admin/all'),
+
+  approve: (id) =>
+    apiFetch(`/institutions/${id}/approve`, {
+      method: 'PATCH',
+    }),
+
+  reject: (id, admin_note) =>
+    apiFetch(`/institutions/${id}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ admin_note }),
+    }),
+    downloadDocument: async (id) => {
+  const token = getToken();
+
+  const response = await fetch(
+    `${API_BASE}/institutions/admin/${id}/document`,
+    {
+      headers: token
+        ? { Authorization: `Bearer ${token}` }
+        : {},
+    }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      data.message || data.error || 'Document download failed'
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Institution-${id}-Registration-Document`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+},
 };
 const paymentsAPI = {
   create: (payload) =>
@@ -192,6 +250,7 @@ window.RentalPayAPI = {
   agreementsAPI,
   favoritesAPI,
   donationsAPI,
+  institutionsAPI,
   paymentsAPI,
   adminAPI,
 };

@@ -53,7 +53,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (donateFeedback) donateFeedback.className = 'form-feedback';
     rpModal.classList.add('open');
   }
+async function loadDonationInstitutions() {
+  const select = document.querySelector('#donateInstitution');
+  if (!select) return;
 
+  select.innerHTML = '<option value="">Loading institutions...</option>';
+
+  try {
+    const response = await window.RentalPayAPI.institutionsAPI.approved();
+    const institutions = response.institutions || [];
+
+    select.innerHTML = '<option value="">Choose Institution</option>';
+
+    if (!institutions.length) {
+      select.innerHTML = '<option value="">No approved institutions available</option>';
+      return;
+    }
+
+    institutions.forEach((institution) => {
+      const option = document.createElement('option');
+      option.value = institution.id;
+      option.textContent =
+        `${institution.institution_name} — ${institution.category}`;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    select.innerHTML = '<option value="">Unable to load institutions</option>';
+    console.error('Institution loading error:', error);
+  }
+}
   if (openDonateModal) {
     openDonateModal.addEventListener('click', (e) => {
       e.preventDefault();
@@ -62,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'Support Rental Pay’s community initiative helping underprivileged children access safe shelter.',
         true
       );
+      loadDonationInstitutions();
     });
   }
 
@@ -72,18 +101,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const amount = document.querySelector('#donateAmount')?.value;
     const donor_name = document.querySelector('#donateName')?.value.trim();
     const community_name = document.querySelector('#donateCommunity')?.value;
+    const institution_id = document.querySelector('#donateInstitution')?.value;
 
     if (!community_name) {
       donateFeedback.textContent = 'Please select a community.';
       donateFeedback.className = 'form-feedback error';
       return;
     }
+    if (!institution_id) {
+  donateFeedback.textContent = 'Please select an approved institution.';
+  donateFeedback.className = 'form-feedback error';
+  return;
+}
 
     try {
       const res = await window.RentalPayAPI.donationsAPI.create({
         amount,
         donor_name,
-        community_name
+        institution_id: Number(institution_id)
       });
 
       const donation = res.donation;
@@ -91,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (donateFeedback) {
         donateFeedback.className = 'form-feedback success';
         donateFeedback.textContent =
-          `Thank you! Your donation to ${donation.community_name} was recorded successfully.`;
+          `Thank you! Your donation to ${donation.institution_name} was recorded successfully.`;
       }
 
       // Create Receipt Button

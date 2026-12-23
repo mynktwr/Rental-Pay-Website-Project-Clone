@@ -11,6 +11,7 @@ const {
   getAllInstitutions,
   approveInstitution,
   rejectInstitution,
+    downloadInstitutionDocument
 } = require('../controllers/institutionController');
 
 function requireAdmin(req, res, next) {
@@ -40,5 +41,10 @@ router.get('/admin/all', authenticate, requireAdmin, getAllInstitutions);
 
 router.patch('/:id/approve', authenticate, requireAdmin, approveInstitution);
 router.patch('/:id/reject', authenticate, requireAdmin, rejectInstitution);
-
+router.get(
+  '/admin/:id/document',
+  authenticate,
+  requireAdmin,
+  downloadInstitutionDocument
+);
 module.exports = router;

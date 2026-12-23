@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Institution Registration | Rental Pay</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container" style="max-width:750px;margin:40px auto;padding:20px;">
+    <h1>Institution Registration</h1>
+    <p>Submit your institution details for Admin review.</p>
+
+    <form id="institutionForm" enctype="multipart/form-data">
+      <label>Institution Name</label>
+      <input name="institution_name" required minlength="3">
+
+      <label>Category</label>
+      <select name="category" required>
+        <option value="">Select Category</option>
+        <option>Education Support</option>
+        <option>Food & Hunger Relief</option>
+        <option>Healthcare Support</option>
+        <option>Environment & Nature</option>
+        <option>Women & Child Welfare</option>
+      </select>
+
+      <label>Registration Number</label>
+      <input name="registration_number">
+
+      <label>Address</label>
+      <textarea name="address" required minlength="10"></textarea>
+
+      <label>Purpose</label>
+      <textarea name="purpose" required minlength="10"></textarea>
+
+      <label>Contact Person</label>
+      <input name="contact_person" required>
+
+      <label>Email</label>
+      <input type="email" name="email" required>
+
+      <label>Phone</label>
+      <input name="phone" required>
+
+      <label>Website (Optional)</label>
+      <input name="website" type="url">
+
+      <label>Registration Document (PDF/JPG/PNG, max 5 MB)</label>
+      <input type="file" name="document"
+        accept=".pdf,.jpg,.jpeg,.png" required>
+
+      <button type="submit" class="btn-rp btn-primary-rp">
+        Submit Institution
+      </button>
+
+      <p id="institutionFeedback"></p>
+    </form>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const form = document.querySelector('#institutionForm');
+    const feedback = document.querySelector('#institutionFeedback');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      try {
+        const file = form.querySelector('[name="document"]').files[0];
+
+        if (!file || file.size > 5 * 1024 * 1024) {
+          throw new Error('Please select a document smaller than 5 MB.');
+        }
+
+        const data = new FormData(form);
+
+        const response =
+          await RentalPayAPI.institutionsAPI.register(data);
+
+        feedback.textContent =
+          response.message || 'Registration submitted for review.';
+
+        form.reset();
+      } catch (error) {
+        feedback.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>

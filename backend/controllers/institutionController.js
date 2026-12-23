@@ -1,5 +1,7 @@
 const { z } = require('zod');
 const prisma = require('../config/database');
+const fs = require('fs');
+const path = require('path');
 
 const institutionCategories = [
   'Education Support',
@@ -23,7 +25,7 @@ const registrationSchema = z.object({
 
 async function registerInstitution(req, res, next) {
   try {
-    if (!req.user || req.user.role === 'ADMIN') {
+    if (!req.user) {
       return res.status(403).json({
         message: 'Only institution applicants can submit registration.',
       });
@@ -62,7 +64,7 @@ async function registerInstitution(req, res, next) {
         email: data.email,
         phone: data.phone,
         website: data.website || null,
-        document_url: `/uploads/institutions/${req.file.filename}`,
+        document_url: req.file.filename,
         submitted_by_user_id: req.user.id,
         status: 'PENDING',
       },
@@ -76,10 +78,10 @@ async function registerInstitution(req, res, next) {
     if (req.file) {
       const fs = require('fs');
       const path = require('path');
-      const filePath = path.join(
+     const filePath = path.join(
         __dirname,
         '..',
-        'uploads',
+        'private_uploads',
         'institutions',
         req.file.filename
       );
@@ -243,7 +245,64 @@ async function rejectInstitution(req, res, next) {
     next(err);
   }
 }
+async function downloadInstitutionDocument(req, res, next) {
+  try {
+    const id = Number(req.params.id);
 
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        message: 'Invalid institution ID.',
+      });
+    }
+
+    const institution = await prisma.institution.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        institution_name: true,
+        document_url: true,
+      },
+    });
+
+    if (!institution || !institution.document_url) {
+      return res.status(404).json({
+        message: 'Institution document not found.',
+      });
+    }
+
+    // Only the stored filename is accepted.
+    const filename = path.basename(institution.document_url);
+
+    const uploadDirectory = path.resolve(
+      __dirname,
+      '..',
+      'private_uploads',
+      'institutions'
+    );
+
+    const filePath = path.resolve(uploadDirectory, filename);
+
+    if (!filePath.startsWith(uploadDirectory + path.sep)) {
+      return res.status(400).json({
+        message: 'Invalid document path.',
+      });
+    }
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        message: 'Document file is missing from server storage.',
+      });
+    }
+
+    res.download(
+      filePath,
+      `${institution.institution_name}-registration-document${path.extname(filename)}`
+    );
+
+  } catch (error) {
+    next(error);
+  }
+}
 module.exports = {
   registerInstitution,
   getApprovedInstitutions,
@@ -251,4 +310,5 @@ module.exports = {
   getAllInstitutions,
   approveInstitution,
   rejectInstitution,
+  downloadInstitutionDocument,
 };

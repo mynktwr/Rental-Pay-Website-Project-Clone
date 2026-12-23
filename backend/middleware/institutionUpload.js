@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const uploadDirectory = path.join(
   __dirname,
   '..',
-  'uploads',
+  'private_uploads',
   'institutions'
 );
 
@@ -19,8 +19,9 @@ const storage = multer.diskStorage({
 
   filename: (_req, file, cb) => {
     const extension = path.extname(file.originalname).toLowerCase();
+
     const filename =
-      `institution-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${extension}`;
+      `institution-${Date.now()}-${crypto.randomBytes(8).toString('hex')}${extension}`;
 
     cb(null, filename);
   },
