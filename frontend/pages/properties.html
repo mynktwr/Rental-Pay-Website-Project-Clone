@@ -7,6 +7,10 @@
   <link rel="shortcut icon" href="/assets/images/data-image/logo-k.jpg" type="image/x-icon" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -36,36 +40,108 @@
       </div>
 
       <div class="filter-toolbar">
-        <form class="search_control" id="marketplaceSearchForm">
-          <div class="search_box">
-            <i class="fa-solid fa-magnifying-glass search_icon"></i>
-            <input class="search_bar" id="marketSearchInput" type="search" placeholder="Search by property name, location, or BHK..." />
-          </div>
-          <select class="filter-select" id="filterPrice">
-            <option value="">All Prices</option>
-            <option value="30">Under $50/mo</option>
-            <option value="50">Under $55/mo</option>
-            <option value="100">Under $100/mo</option>
-          </select>
-          <select class="filter-select" id="filterBhk">
-            <option value="">All BHK</option>
-            <option value="1BHK">1 BHK</option>
-            <option value="2BHK">2 BHK</option>
-            <option value="3BHK">3 BHK</option>
-          </select>
-          <select class="filter-select" id="sortListings">
-            <option value="latest">Latest Listings</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-          </select>
-          <button class="search_btn" type="submit">Filter</button>
-        </form>
-      </div>
-      <div id="loadingState" class="loading-state" hidden>
-    Loading properties...
+  <form class="search_control" id="marketplaceSearchForm">
+
+    <div class="search_box">
+      <i class="fa-solid fa-magnifying-glass search_icon"></i>
+      <input
+        class="search_bar"
+        id="marketSearchInput"
+        type="search"
+        placeholder="Search property name, location or BHK..."
+      />
+    </div>
+
+    <select class="filter-select" id="filterLocation">
+      <option value="">All Indore Locations</option>
+      <option value="Vijay Nagar">Vijay Nagar</option>
+      <option value="Bhawarkua">Bhawarkua</option>
+      <option value="Rau">Rau</option>
+      <option value="Nipania">Nipania</option>
+      <option value="Palasia">Palasia</option>
+      <option value="Scheme 54">Scheme 54</option>
+      <option value="Scheme 78">Scheme 78</option>
+      <option value="Rajendra Nagar">Rajendra Nagar</option>
+      <option value="Sudama Nagar">Sudama Nagar</option>
+      <option value="Bengali Square">Bengali Square</option>
+      <option value="Mahalaxmi Nagar">Mahalaxmi Nagar</option>
+      <option value="LIG Colony">LIG Colony</option>
+    </select>
+
+    <input
+      class="filter-select"
+      id="minPrice"
+      type="number"
+      min="0"
+      placeholder="Min Rent ₹"
+    />
+
+    <input
+      class="filter-select"
+      id="maxPrice"
+      type="number"
+      min="0"
+      placeholder="Max Rent ₹"
+    />
+
+    <select class="filter-select" id="filterPropertyType">
+      <option value="">All Property Types</option>
+      <option value="Apartment">Apartment</option>
+      <option value="Independent House">Independent House</option>
+      <option value="Villa">Villa</option>
+      <option value="Studio">Studio</option>
+    </select>
+
+    <select class="filter-select" id="filterBhk">
+      <option value="">All BHK</option>
+      <option value="1BHK">1 BHK</option>
+      <option value="2BHK">2 BHK</option>
+      <option value="3BHK">3 BHK</option>
+      <option value="4BHK">4 BHK</option>
+    </select>
+
+    <select class="filter-select" id="sortListings">
+      <option value="latest">Latest Listings</option>
+      <option value="price-asc">Rent: Low to High</option>
+      <option value="price-desc">Rent: High to Low</option>
+    </select>
+
+    <button class="search_btn" type="submit">
+      Search Properties
+    </button>
+
+    <button
+      class="search_btn"
+      type="reset"
+      id="clearFilters"
+    >
+      Clear Filters
+    </button>
+
+  </form>
 </div>
 
-      <section class="frod"><div class="wrapper" id="propertyGrid"></div></section>
+     <div style="display:flex; gap:10px; flex-wrap:wrap; margin:20px 0;">
+  <button type="button" class="btn-rp btn-primary-rp" id="showMapBtn">
+    <i class="fa-solid fa-map-location-dot"></i> View Map
+  </button>
+
+  <button type="button" class="btn-rp btn-outline-rp" id="showCardsBtn">
+    <i class="fa-solid fa-house"></i> View Property Cards
+  </button>
+
+  <button type="button" class="btn-rp btn-outline-rp" id="acropolisMapBtn">
+    <i class="fa-solid fa-graduation-cap"></i> Acropolis
+  </button>
+</div>
+
+<div id="tenantPropertyMap"
+  style="display:none; width:100%; height:500px; border-radius:12px; margin:20px 0; z-index:1;">
+</div>
+
+<section class="frod">
+  <div class="wrapper" id="propertyGrid"></div>
+</section>
       <div class="empty-state" id="emptyState">
         <i class="fa-solid fa-house-circle-xmark"></i>
         <h3>No properties found.</h3>
@@ -82,6 +158,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/js/properties.js"></script>
 </body>
 </html>

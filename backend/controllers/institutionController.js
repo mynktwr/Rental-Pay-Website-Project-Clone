@@ -303,6 +303,68 @@ async function downloadInstitutionDocument(req, res, next) {
     next(error);
   }
 }
+async function deleteInstitution(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        message: 'Invalid institution ID.',
+      });
+    }
+
+    const institution = await prisma.institution.findUnique({
+      where: { id },
+    });
+
+    if (!institution) {
+      return res.status(404).json({
+        message: 'Institution not found.',
+      });
+    }
+
+    // Donation records check
+    const donationCount = await prisma.donation.count({
+      where: { institution_id: id },
+    });
+
+    if (donationCount > 0) {
+      return res.status(409).json({
+        message: 'Cannot delete institution because donation records exist.',
+      });
+    }
+
+    // Delete institution from database
+    await prisma.institution.delete({
+      where: { id },
+    });
+
+    // Delete its private document from storage
+    if (institution.document_url) {
+      const filename = path.basename(institution.document_url);
+
+      const uploadDirectory = path.resolve(
+        __dirname,
+        '..',
+        'private_uploads',
+        'institutions'
+      );
+
+      const filePath = path.resolve(uploadDirectory, filename);
+
+      if (filePath.startsWith(uploadDirectory + path.sep)) {
+        await fs.promises.unlink(filePath).catch(() => {});
+      }
+    }
+
+    res.json({
+      message: 'Institution deleted successfully.',
+    });
+
+  } catch (err) {
+    next(err);
+  }
+}
 module.exports = {
   registerInstitution,
   getApprovedInstitutions,
@@ -311,4 +373,5 @@ module.exports = {
   approveInstitution,
   rejectInstitution,
   downloadInstitutionDocument,
+  deleteInstitution,
 };

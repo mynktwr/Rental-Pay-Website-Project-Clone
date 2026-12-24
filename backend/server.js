@@ -14,6 +14,9 @@ const donationRoutes = require('./routes/donationRoutes');
 const institutionRoutes = require('./routes/institutionRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const userVerificationRoutes = require('./routes/userVerificationRoutes');
+const supportRoutes = require('./routes/supportRoutes');
+const messageRoutes = require('./routes/messageRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -49,6 +52,9 @@ app.use('/api/donations', donationRoutes);
 app.use('/api/institutions', institutionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/verifications', userVerificationRoutes);
+app.use('/api/support', supportRoutes);
+app.use('/api/messages', messageRoutes);
 // Error Handling for API
 app.use('/api', notFound);
 app.use(errorHandler);

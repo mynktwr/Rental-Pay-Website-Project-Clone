@@ -174,6 +174,10 @@ const institutionsAPI = {
       method: 'PATCH',
       body: JSON.stringify({ admin_note }),
     }),
+    remove: (id) =>
+    apiFetch(`/institutions/${id}`, {
+      method: 'DELETE',
+    }),
     downloadDocument: async (id) => {
   const token = getToken();
 
@@ -206,6 +210,64 @@ const institutionsAPI = {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 },
 };
+const verificationsAPI = {
+  getMy: () =>
+    apiFetch('/verifications/my'),
+
+  submit: (formData) =>
+    apiFetch('/verifications/my/document', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  getPending: () =>
+    apiFetch('/verifications/admin/pending'),
+
+  getAll: () =>
+    apiFetch('/verifications/admin/all'),
+downloadDocument: async (id) => {
+  const token = getToken();
+
+  const response = await fetch(
+    `${API_BASE}/verifications/admin/${id}/document`,
+    {
+      headers: token
+        ? { Authorization: `Bearer ${token}` }
+        : {},
+    }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      data.error || 'Verification document download failed'
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `User-Verification-${id}-Document`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+},
+
+  approve: (id) =>
+    apiFetch(`/verifications/${id}/approve`, {
+      method: 'PATCH',
+    }),
+
+  reject: (id, verification_note) =>
+    apiFetch(`/verifications/${id}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ verification_note }),
+    }),
+};
 const paymentsAPI = {
   create: (payload) =>
     apiFetch('/payments', {
@@ -223,6 +285,65 @@ const paymentsAPI = {
   owner: () => apiFetch('/payments/owner'),
 
   all: () => apiFetch('/payments/all'),
+};
+// ==========================================================================
+// CUSTOMER SUPPORT API
+// ==========================================================================
+
+const supportAPI = {
+  // Create new support ticket
+  createTicket: (payload) =>
+    apiFetch('/support', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Get logged-in user's tickets
+  getMyTickets: () => apiFetch('/support/my'),
+
+  // Admin: Get all support tickets
+  getAllTickets: () => apiFetch('/support/admin/all'),
+
+  // Admin: Update ticket status
+  updateTicket: (id, payload) =>
+    apiFetch(`/support/admin/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  // Get conversation/reply history
+  getReplies: (ticketId) =>
+    apiFetch(`/support/${ticketId}/replies`),
+
+  // Send a reply
+  addReply: (ticketId, message) =>
+    apiFetch(`/support/${ticketId}/replies`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }),
+};
+const messagesAPI = {
+  // Get all conversations
+  getConversations: () =>
+    apiFetch('/messages/conversations'),
+
+  // Get unread message count
+  getUnreadCount: () =>
+    apiFetch('/messages/unread-count'),
+
+  // Get conversation between two users for a property
+  getConversation: (propertyId, userId) =>
+    apiFetch(`/messages/conversation/${propertyId}/${userId}`),
+
+  // Send a message
+  sendMessage: (propertyId, receiverId, message) =>
+    apiFetch(`/messages/${propertyId}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        receiver_id: receiverId,
+        message,
+      }),
+    }),
 };
 const usersAPI = {
   profile: () => apiFetch('/users/profile'),
@@ -251,6 +372,10 @@ window.RentalPayAPI = {
   favoritesAPI,
   donationsAPI,
   institutionsAPI,
+  verificationsAPI,
   paymentsAPI,
+  supportAPI,
+  messagesAPI,
   adminAPI,
+
 };

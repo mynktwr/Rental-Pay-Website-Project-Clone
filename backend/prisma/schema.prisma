@@ -14,6 +14,10 @@ model User {
   phone              String?           @db.VarChar(30)
   password_hash      String            @db.VarChar(255)
   role               Role              @default(TENANT)
+  verification_status        VerificationStatus @default(NOT_SUBMITTED)
+  verification_document_url  String?            @db.VarChar(500)
+  verification_note          String?            @db.Text
+  verified_at                DateTime?
   created_at         DateTime          @default(now())
   bookings           Booking[]
   donations          Donation[]
@@ -25,7 +29,11 @@ model User {
   properties         Property[]
   owner_agreements   RentalAgreement[] @relation("AgreementOwner")
   tenant_agreements  RentalAgreement[] @relation("AgreementTenant")
-
+  support_tickets_created SupportTicket[] @relation("TicketCreator")
+support_tickets_assigned SupportTicket[] @relation("TicketAssignedTo")
+support_replies SupportReply[]
+sent_messages Message[] @relation("MessageSender")
+received_messages Message[] @relation("MessageReceiver")
   @@map("users")
 }
 
@@ -36,6 +44,8 @@ model Property {
   description    String?           @db.Text
   address        String            @db.VarChar(255)
   city           String            @default("Satna") @db.VarChar(100)
+latitude       Float?
+  longitude      Float?
   state          String            @default("Madhya Pradesh") @db.VarChar(100)
   property_type  String            @default("Apartment") @db.VarChar(80)
   bhk            String            @db.VarChar(40)
@@ -50,6 +60,7 @@ model Property {
   owner          User              @relation(fields: [owner_id], references: [id], onDelete: Cascade)
   images         PropertyImage[]
   agreements     RentalAgreement[]
+  messages       Message[]
 
   @@index([city, status])
   @@index([monthly_rent])
@@ -210,6 +221,12 @@ enum InstitutionStatus {
   APPROVED
   REJECTED
 }
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
 
 enum AgreementStatus {
   PENDING
@@ -291,4 +308,74 @@ enum PaymentStatus {
   PENDING
   SUCCESS
   FAILED
+}
+enum SupportCategory {
+  RENTAL_ISSUE
+  PAYMENT_ISSUE
+  PROPERTY_ISSUE
+  ACCOUNT_ISSUE
+  TECHNICAL_ISSUE
+  OTHER
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id              Int             @id @default(autoincrement())
+  ticket_number   String          @unique @db.VarChar(30)
+  user_id         Int
+  assigned_to     Int?
+  subject         String          @db.VarChar(180)
+  category        SupportCategory @default(OTHER)
+  description     String          @db.Text
+  status          SupportStatus   @default(OPEN)
+  admin_reply     String?         @db.Text
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+  resolved_at     DateTime?
+
+  creator         User            @relation("TicketCreator", fields: [user_id], references: [id], onDelete: Cascade)
+  assigned_admin  User?           @relation("TicketAssignedTo", fields: [assigned_to], references: [id], onDelete: SetNull)
+  replies         SupportReply[]
+  @@index([user_id])
+  @@index([status])
+  @@index([created_at])
+  @@map("support_tickets")
+}
+model SupportReply {
+  id          Int           @id @default(autoincrement())
+  ticket_id   Int
+  user_id     Int
+  message     String        @db.Text
+  created_at  DateTime      @default(now())
+
+  ticket      SupportTicket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([ticket_id])
+  @@index([user_id])
+  @@map("support_replies")
+}
+model Message {
+  id           Int      @id @default(autoincrement())
+  sender_id    Int
+  receiver_id  Int
+  property_id  Int
+  message      String   @db.Text
+  is_read      Boolean  @default(false)
+  created_at   DateTime @default(now())
+
+  sender   User     @relation("MessageSender", fields: [sender_id], references: [id], onDelete: Cascade)
+  receiver User    @relation("MessageReceiver", fields: [receiver_id], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [property_id], references: [id], onDelete: Cascade)
+
+  @@index([sender_id, receiver_id, property_id])
+  @@index([receiver_id, is_read])
+  @@index([created_at])
+  @@map("messages")
 }

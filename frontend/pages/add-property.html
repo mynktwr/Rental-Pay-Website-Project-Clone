@@ -7,6 +7,10 @@
   <link rel="shortcut icon" href="/assets/images/data-image/logo-k.jpg" type="image/x-icon" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -53,19 +57,32 @@
               </select>
             </div>
             <div class="form-group-rp">
-              <label for="address">Street / Locality Address</label>
-              <input type="text" id="address" name="address" placeholder="e.g. Civil Line" required />
+             <label for="address">Street / Locality Address</label>
+<input
+  type="text"
+  id="address"
+  name="address"
+  placeholder="e.g. Vijay Nagar, Nipania, Rau"
+  required
+/>
             </div>
             <div class="form-group-rp">
-              <label for="city">City</label>
-              <input type="text" id="city" name="city" value="Satna" required />
+             <label for="city">City</label>
+<input
+  type="text"
+  id="city"
+  name="city"
+  value="Indore"
+  placeholder="Enter city name"
+  required
+/>
             </div>
             <div class="form-group-rp">
               <label for="room">Rooms (BHK)</label>
               <input type="text" id="room" name="bhk" placeholder="e.g. 2BHK" required />
             </div>
             <div class="form-group-rp">
-              <label for="price">Monthly Rental Price ($)</label>
+              <label for="price">Monthly Rental Price (₹)</label>
               <input type="number" id="price" name="monthly_rent" min="1" placeholder="e.g. 45" required />
             </div>
             <div class="form-group-rp">
@@ -82,7 +99,45 @@
             <label for="description">Property Description</label>
             <input type="text" id="description" name="description" placeholder="Highlight amenities, nearby schools, transport..." />
           </div>
+          <h3 class="form-section-title">B. Select Property Location on Map</h3>
 
+<div class="form-group-rp">
+  <label for="mapSearch">Search Location in Indore</label>
+  <input
+    type="text"
+    id="mapSearch"
+    placeholder="Search Vijay Nagar, Rau, Nipania..."
+  />
+  <button type="button" id="mapSearchBtn" class="btn-rp btn-outline-rp">
+    <i class="fa-solid fa-magnifying-glass"></i> Find Location
+  </button>
+</div>
+
+<div id="propertyMap" style="
+  width: 100%;
+  height: 400px;
+  border-radius: 12px;
+  margin: 15px 0;
+  z-index: 1;
+"></div>
+
+<p style="margin-bottom: 12px;">
+  <i class="fa-solid fa-location-dot"></i>
+  Click on the map to select your property's exact location.
+</p>
+
+<div class="form-grid-2">
+  <div class="form-group-rp">
+    <label for="latitude">Latitude</label>
+    <input type="number" id="latitude" name="latitude" step="any" readonly />
+  </div>
+  <div class="form-group-rp">
+    <label for="longitude">Longitude</label>
+    <input type="number" id="longitude" name="longitude" step="any" readonly />
+  </div>
+</div>
+
+<h3 class="form-section-title">C. Property Images</h3>
           <h3 class="form-section-title">B. Property Images</h3>
           <div class="form-grid-2">
             <div class="upload-zone">
@@ -118,6 +173,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/js/add-property.js"></script>
 </body>
 </html>

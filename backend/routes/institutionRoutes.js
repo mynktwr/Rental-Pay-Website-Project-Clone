@@ -11,7 +11,8 @@ const {
   getAllInstitutions,
   approveInstitution,
   rejectInstitution,
-    downloadInstitutionDocument
+    downloadInstitutionDocument,
+    deleteInstitution
 } = require('../controllers/institutionController');
 
 function requireAdmin(req, res, next) {
@@ -46,5 +47,12 @@ router.get(
   authenticate,
   requireAdmin,
   downloadInstitutionDocument
+);
+// Admin delete institution
+router.delete(
+  '/:id',
+  authenticate,
+  requireAdmin,
+  deleteInstitution
 );
 module.exports = router;

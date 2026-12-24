@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Support | Rental Pay</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .support-container {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .support-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 24px;
+    }
+    .support-card {
+      background: #fff;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      margin-bottom: 20px;
+    }
+    .support-card input,
+    .support-card select,
+    .support-card textarea {
+      width: 100%;
+      padding: 11px;
+      margin: 8px 0 15px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      box-sizing: border-box;
+    }
+    .support-btn {
+      background: #2457d6;
+      color: white;
+      border: 0;
+      padding: 11px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .ticket-item {
+      border: 1px solid #e5e7eb;
+      padding: 14px;
+      border-radius: 8px;
+      margin: 10px 0;
+      cursor: pointer;
+    }
+    .ticket-item:hover { background: #f5f7ff; }
+    .ticket-status { font-size: 12px; color: #2457d6; }
+    .reply {
+      padding: 12px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .reply.admin { background: #e8efff; }
+    #supportMessage { min-height: 100px; }
+    @media(max-width:750px) {
+      .support-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="support-container">
+    <h1>Customer Support</h1>
+    <p>Submit your issue and communicate with the Rental Pay support team.</p>
+
+    <div class="support-grid">
+
+      <section>
+        <div class="support-card">
+          <h2>Create Support Ticket</h2>
+
+          <form id="supportTicketForm">
+            <label>Subject</label>
+            <input id="ticketSubject" type="text" maxlength="180"
+                   placeholder="Enter issue subject" required>
+
+            <label>Category</label>
+            <select id="ticketCategory" required>
+              <option value="OTHER">Other</option>
+              <option value="RENTAL_ISSUE">Rental Issue</option>
+              <option value="PAYMENT_ISSUE">Payment Issue</option>
+              <option value="PROPERTY_ISSUE">Property Issue</option>
+              <option value="ACCOUNT_ISSUE">Account Issue</option>
+              <option value="TECHNICAL_ISSUE">Technical Issue</option>
+            </select>
+
+            <label>Description</label>
+            <textarea id="ticketDescription" maxlength="5000"
+                      placeholder="Describe your issue..." required></textarea>
+
+            <button class="support-btn" type="submit">
+              Submit Ticket
+            </button>
+          </form>
+          <p id="ticketFormMessage"></p>
+        </div>
+
+        <div class="support-card">
+          <h2>My Support Tickets</h2>
+          <div id="myTickets">
+            Loading tickets...
+          </div>
+        </div>
+      </section>
+
+      <section class="support-card">
+        <h2>Ticket Conversation</h2>
+        <div id="selectedTicketInfo">
+          Select a ticket to view conversation.
+        </div>
+
+        <div id="replyHistory"></div>
+
+        <form id="supportReplyForm" hidden>
+          <textarea id="supportMessage"
+                    maxlength="5000"
+                    placeholder="Write your reply..."
+                    required></textarea>
+          <button class="support-btn" type="submit">
+            Send Reply
+          </button>
+        </form>
+
+        <p id="replyMessage"></p>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/support.js"></script>
+</body>
+</html>

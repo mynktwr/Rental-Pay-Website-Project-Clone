@@ -6,6 +6,14 @@ const propertySchema = z.object({
   title: z.string().trim().min(2, 'Property title is required.'),
   description: z.string().trim().optional(),
   address: z.string().trim().min(2, 'Address is required.'),
+  latitude: z.preprocess(
+    (value) => value === '' || value == null ? undefined : Number(value),
+    z.number().finite().min(-90).max(90).optional()
+  ),
+  longitude: z.preprocess(
+    (value) => value === '' || value == null ? undefined : Number(value),
+    z.number().finite().min(-180).max(180).optional()
+  ),
   city: z.string().trim().optional().default('Satna'),
   state: z.string().trim().optional().default('Madhya Pradesh'),
   property_type: z.string().trim().optional().default('Apartment'),
@@ -40,6 +48,8 @@ async function createProperty(req, res, next) {
         description: parsed.description || `${parsed.bhk} ${parsed.property_type} located at ${parsed.address}, ${parsed.city}.`,
         address: parsed.address,
         city: parsed.city,
+        latitude: parsed.latitude,
+        longitude: parsed.longitude,
         state: parsed.state,
         property_type: parsed.property_type,
         bhk: parsed.bhk,

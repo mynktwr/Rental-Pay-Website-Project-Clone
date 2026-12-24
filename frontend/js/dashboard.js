@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   paymentsAPI,
   donationsAPI,
   institutionsAPI,
+  verificationsAPI,
+  supportAPI,
+  messagesAPI
 } = window.RentalPayAPI;
 
   if (!getToken() || !getUser()) {
@@ -50,7 +53,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   paymentResponse,
   institutionResponse,
   donationReportResponse,
-  studentDonationResponse
+  studentDonationResponse,
+  verificationPendingResponse,
+  verificationAllResponse,
+  supportResponse
 ] = await Promise.all([
   adminAPI.stats(),
   adminAPI.users(),
@@ -59,10 +65,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   institutionsAPI.all(),
   donationsAPI.adminReport(),
   donationsAPI.studentDonationList(),
+  verificationsAPI.getPending(),
+  verificationsAPI.getAll(),
+  supportAPI.getAllTickets(),
 ]);
 const donationReport = donationReportResponse.report || {};
 const studentDonations = studentDonationResponse.donations || [];
-
+const supportTickets = supportResponse.tickets || [];
+window.adminSupportTickets = supportTickets;
 const allPayments = paymentResponse.payments || paymentResponse || [];
 
 const allInstitutions =
@@ -110,6 +120,17 @@ const institutionWiseDonations = donationReport.institution_wise || [];
   <strong>${donationReport.total_guest_donations || 0}</strong>
 </div>
       `;
+      const pendingVerifications =
+  verificationPendingResponse.verifications ||
+  verificationPendingResponse.users ||
+  verificationPendingResponse.data ||
+  [];
+
+const allVerifications =
+  verificationAllResponse.verifications ||
+  verificationAllResponse.users ||
+  verificationAllResponse.data ||
+  [];
 
       contentArea.innerHTML = `
         <div class="dash-panel">
@@ -129,6 +150,15 @@ const institutionWiseDonations = donationReport.institution_wise || [];
             </table>
           </div>
         </div>
+        <div class="dash-panel">
+  <h3>Property Map Location</h3>
+  <p>Update map coordinates of existing rental properties.</p>
+  <a href="/pages/update-property-location.html"
+     class="btn-rp btn-primary-rp">
+    <i class="fa-solid fa-map-location-dot"></i>
+    Update Property Location
+  </a>
+</div>
         <div class="dash-panel">
           <h3>Manage Properties</h3>
           <div class="table-wrap">
@@ -242,6 +272,11 @@ const institutionWiseDonations = donationReport.institution_wise || [];
   class="btn-sm"
   data-download-institution="${institution.id}">
   Download Document
+</button>
+<button 
+  class="btn-sm"
+  data-delete-institution="${institution.id}">
+  Delete Institution
 </button>
                           ${
                             institution.status === 'PENDING'
@@ -413,15 +448,139 @@ const institutionWiseDonations = donationReport.institution_wise || [];
     disbursed to any institution.
   </p>
 </div>
+<!-- ADMIN USER VERIFICATION MANAGEMENT -->
+<div class="dash-panel">
+
+  <h3>Owner & Tenant Verification</h3>
+
+  <p>
+    Review submitted verification documents and approve or reject user applications.
+  </p>
+
+  <h4>Pending Verification Requests (${pendingVerifications.length})</h4>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Document</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          pendingVerifications.length
+            ? pendingVerifications.map(v => `
+  <tr>
+    <td>${v.full_name || 'N/A'}</td>
+    <td>${v.email || 'N/A'}</td>
+    <td><span class="pill">${v.role || 'N/A'}</span></td>
+    <td><span class="pill">${v.verification_status || 'PENDING'}</span></td>
+    <td>
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-verification-download="${v.id}">
+        View Document
+      </button>
+    </td>
+    <td>
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-verification-approve="${v.id}">
+        Approve
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger"
+        data-verification-reject="${v.id}">
+        Reject
+      </button>
+    </td>
+  </tr>
+`).join('')
+            : '<tr><td colspan="6">No pending verification requests.</td></tr>'
+        }
+      </tbody>
+    </table>
+  </div> 
+  </div>
+  <!-- ADMIN CUSTOMER SUPPORT MANAGEMENT -->
+<div class="dash-panel">
+  <h3>Customer Support Management</h3>
+
+  <p>
+    View user complaints, manage ticket status and respond to support requests.
+  </p>
+
+  <h4>All Support Tickets (${supportTickets.length})</h4>
+
+  <div class="table-wrap">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Ticket No.</th>
+          <th>User</th>
+          <th>Subject</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${
+          supportTickets.length
+            ? supportTickets.map(ticket => `
+              <tr>
+                <td>${ticket.ticket_number}</td>
+                <td>
+                  ${ticket.creator?.full_name || 'Unknown'}<br>
+                  ${ticket.creator?.email || ''}
+                </td>
+                <td>${ticket.subject}</td>
+                <td>${ticket.category}</td>
+                <td><span class="pill">${ticket.status}</span></td>
+                <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
+                <td>
+                  <button
+                    class="btn btn-primary"
+                    type="button"
+                    data-support-view="${ticket.id}">
+                    View Conversation
+                  </button>
+                </td>
+              </tr>
+            `).join('')
+            : '<tr><td colspan="7">No support tickets found.</td></tr>'
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div id="adminSupportConversation" style="margin-top:24px;">
+    <p>Select a support ticket to view its conversation.</p>
+  </div>
+</div>
+<!-- END ADMIN CUSTOMER SUPPORT MANAGEMENT --> 
       `;
     } else if (user.role === 'OWNER') {
-    const [
+   const [
   { properties },
   { enquiries },
   { bookings },
   { agreements },
   { tenants },
-  paymentResponse
+  paymentResponse,
+  verificationResponse
 ] = await Promise.all([
   propertiesAPI.list({ ownerOnly: 'true' }),
   enquiriesAPI.ownerList(),
@@ -429,7 +588,17 @@ const institutionWiseDonations = donationReport.institution_wise || [];
   agreementsAPI.ownerList(),
   usersAPI.tenants(),
   paymentsAPI.owner(),
+  verificationsAPI.getMy(),
 ]);
+
+const myVerification =
+  verificationResponse.verification ||
+  verificationResponse.user ||
+  verificationResponse.data ||
+  verificationResponse;
+
+const verificationStatus =
+  myVerification.verification_status || 'NOT_SUBMITTED';
 
 const ownerPayments = paymentResponse.payments || paymentResponse || [];
 
@@ -496,6 +665,22 @@ statsGrid.innerHTML = `
           </div>
         </div>
         <div class="dash-panel">
+        <div class="dash-panel">
+  <h3>Owner–Tenant Messages</h3>
+  <p>Communicate directly with tenants interested in your properties.</p>
+  <a href="/pages/messages.html" class="btn-rp btn-primary-rp">
+    <i class="fa-solid fa-comments"></i> Open Messages
+  </a>
+</div>
+  <div class="dash-panel">
+  <h3>Property Map Location</h3>
+  <p>Update the exact map location of your existing rental properties.</p>
+  <a href="/pages/update-property-location.html"
+     class="btn-rp btn-primary-rp">
+    <i class="fa-solid fa-map-location-dot"></i>
+    Update Property Location
+  </a>
+</div>
           <h3>Tenant Enquiries</h3>
           <div class="table-wrap">
             <table class="dash-table">
@@ -764,15 +949,51 @@ statsGrid.innerHTML = `
   </div>
 
 </div>
+<!-- OWNER VERIFICATION PANEL -->
+<div class="dash-panel">
+
+  <h3>Owner Account Verification</h3>
+
+  <p>
+    Upload a verification document for manual admin review.
+  </p>
+
+  <p>
+    <strong>Current Status:</strong>
+    <span class="pill">${verificationStatus.replaceAll('_', ' ')}</span>
+  </p>
+
+  ${
+    myVerification.verification_note
+      ? `DIL0`
+      : ''
+  }
       `;
     } else {
-     const [{ favorites }, { enquiries }, { bookings }, { agreements }, { payments }] = await Promise.all([
+     const [
+  { favorites },
+  { enquiries },
+  { bookings },
+  { agreements },
+  { payments },
+  verificationResponse
+] = await Promise.all([
   favoritesAPI.list(),
   enquiriesAPI.mine(),
   bookingsAPI.mine(),
   agreementsAPI.mine(),
   paymentsAPI.mine(),
+  verificationsAPI.getMy(),
 ]);
+
+const myVerification =
+  verificationResponse.verification ||
+  verificationResponse.user ||
+  verificationResponse.data ||
+  verificationResponse;
+
+const verificationStatus =
+  myVerification.verification_status || 'NOT_SUBMITTED';
       statsGrid.innerHTML = `
         <div class="stat-card"><span>Saved Favorites</span><strong>${favorites.length}</strong></div>
         <div class="stat-card"><span>My Enquiries</span><strong>${enquiries.length}</strong></div>
@@ -970,6 +1191,83 @@ statsGrid.innerHTML = `
       </tbody>
     </table>
   </div>
+</div>
+<!-- TENANT CUSTOMER SUPPORT PANEL -->
+<div class="dash-panel">
+<div class="dash-panel">
+  <h3>Owner–Tenant Messages</h3>
+  <p>Chat directly with property owners about your rental enquiries.</p>
+  <a href="/pages/messages.html" class="btn-rp btn-primary-rp">
+    <i class="fa-solid fa-comments"></i> Open Messages
+  </a>
+</div>
+  <h3>Customer Support</h3>
+
+  <p>
+    Facing any rental, payment, property or account issue?
+    Create a support ticket and communicate with the Admin.
+  </p>
+
+  <a href="/pages/support.html" class="btn-rp btn-primary-rp">
+    Open Customer Support
+  </a>
+
+</div>
+<!-- TENANT VERIFICATION PANEL -->
+<div class="dash-panel">
+
+  <h3>Tenant Account Verification</h3>
+
+  <p>
+    Upload a verification document for manual admin review.
+  </p>
+
+  <p>
+    <strong>Current Status:</strong>
+    <span class="pill">${verificationStatus.replaceAll('_', ' ')}</span>
+  </p>
+
+  ${
+    myVerification.verification_note
+      ? `<p class="form-feedback">
+          Admin Note: ${myVerification.verification_note}
+        </p>`
+      : ''
+  }
+
+  ${
+    verificationStatus === 'APPROVED'
+      ? '<p class="form-feedback">Your account verification has been approved.</p>'
+      : verificationStatus === 'PENDING'
+        ? '<p class="form-feedback">Your document is under admin review. Please wait for approval.</p>'
+        : `
+          <form id="userVerificationForm" class="form-grid">
+
+            <div class="form-group">
+              <label>Upload Verification Document</label>
+
+              <input
+                type="file"
+                name="document"
+                accept=".pdf,.jpg,.jpeg,.png"
+                required
+              />
+
+              <small>Accepted formats: PDF, JPG, PNG. Maximum size: 5 MB.</small>
+            </div>
+
+            <button type="submit" class="btn-rp btn-primary-rp">
+              Submit Verification
+            </button>
+
+          </form>
+        `
+  }
+
+  <p class="form-feedback">
+    This is a manual academic project verification process.
+  </p>
+
 </div>
       `;
     }
@@ -1387,6 +1685,76 @@ function openSignaturePad(agreementId) {
 
     });
 }
+// ======================================
+// OWNER / TENANT VERIFICATION UPLOAD
+// ======================================
+
+const userVerificationForm = document.querySelector(
+  '#userVerificationForm'
+);
+
+if (userVerificationForm) {
+
+  userVerificationForm.addEventListener('submit', async (e) => {
+
+    e.preventDefault();
+
+    const fileInput = userVerificationForm.querySelector(
+      'input[name="document"]'
+    );
+
+    const file = fileInput.files[0];
+
+    if (!file) {
+      alert('Please select a verification document.');
+      return;
+    }
+
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert('Only PDF, JPG and PNG files are allowed.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Document size must not exceed 5 MB.');
+      return;
+    }
+
+    const formData = new FormData(userVerificationForm);
+
+    const submitButton = userVerificationForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    try {
+
+      submitButton.disabled = true;
+      submitButton.textContent = 'Uploading...';
+
+      await verificationsAPI.submit(formData);
+
+      alert('Verification document submitted successfully!');
+
+      window.location.reload();
+
+    } catch (error) {
+
+      alert(error.message || 'Unable to submit verification document.');
+
+      submitButton.disabled = false;
+      submitButton.textContent = 'Submit Verification';
+
+    }
+
+  });
+
+}
 const agreementForm = document.querySelector('#agreementForm');
 
 if (agreementForm) {
@@ -1574,6 +1942,42 @@ if (signButton) {
   return;
 }
 // ======================================
+// DELETE DONATION INSTITUTION
+// ======================================
+
+const deleteInstitutionButton = e.target.closest(
+  '[data-delete-institution]'
+);
+
+if (deleteInstitutionButton) {
+  const institutionId =
+    deleteInstitutionButton.dataset.deleteInstitution;
+
+  const confirmed = confirm(
+    'Are you sure you want to delete this institution? This action cannot be undone.'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    deleteInstitutionButton.disabled = true;
+    deleteInstitutionButton.textContent = 'Deleting...';
+
+    await institutionsAPI.remove(institutionId);
+
+    alert('Institution deleted successfully.');
+    window.location.reload();
+
+  } catch (error) {
+    alert(error.message || 'Unable to delete institution.');
+
+    deleteInstitutionButton.disabled = false;
+    deleteInstitutionButton.textContent = 'Delete Institution';
+  }
+
+  return;
+}
+// ======================================
       // APPROVE DONATION INSTITUTION
       // ======================================
       const approveButton = e.target.closest(
@@ -1672,6 +2076,247 @@ if (downloadButton) {
   } finally {
     downloadButton.disabled = false;
     downloadButton.textContent = 'Download Document';
+  }
+
+  return;
+}
+// ======================================
+// USER VERIFICATION DOCUMENT DOWNLOAD
+// ======================================
+
+const verificationDownloadButton = e.target.closest(
+  '[data-verification-download]'
+);
+
+if (verificationDownloadButton) {
+  const verificationId =
+    verificationDownloadButton.dataset.verificationDownload;
+
+  try {
+    verificationDownloadButton.disabled = true;
+    verificationDownloadButton.textContent = 'Downloading...';
+
+    await verificationsAPI.downloadDocument(verificationId);
+
+  } catch (error) {
+    alert(error.message || 'Unable to download verification document.');
+  } finally {
+    verificationDownloadButton.disabled = false;
+    verificationDownloadButton.textContent = 'View Document';
+  }
+
+  return;
+}
+
+// ======================================
+// APPROVE USER VERIFICATION
+// ======================================
+
+const verificationApproveButton = e.target.closest(
+  '[data-verification-approve]'
+);
+
+if (verificationApproveButton) {
+  const verificationId =
+    verificationApproveButton.dataset.verificationApprove;
+
+  if (!confirm('Are you sure you want to approve this user?')) {
+    return;
+  }
+
+  try {
+    verificationApproveButton.disabled = true;
+    verificationApproveButton.textContent = 'Approving...';
+
+    await verificationsAPI.approve(verificationId);
+
+    alert('User verification approved successfully.');
+    window.location.reload();
+
+  } catch (error) {
+    alert(error.message || 'Unable to approve verification.');
+
+    verificationApproveButton.disabled = false;
+    verificationApproveButton.textContent = 'Approve';
+  }
+
+  return;
+}
+
+// ======================================
+// REJECT USER VERIFICATION
+// ======================================
+
+const verificationRejectButton = e.target.closest(
+  '[data-verification-reject]'
+);
+
+if (verificationRejectButton) {
+  const verificationId =
+    verificationRejectButton.dataset.verificationReject;
+
+  const verificationNote = prompt(
+    'Enter the reason for rejecting this verification:'
+  );
+
+  if (!verificationNote || verificationNote.trim().length < 3) {
+    alert('Please enter a rejection reason of at least 3 characters.');
+    return;
+  }
+
+  try {
+    verificationRejectButton.disabled = true;
+    verificationRejectButton.textContent = 'Rejecting...';
+
+    await verificationsAPI.reject(
+      verificationId,
+      verificationNote.trim()
+    );
+
+    alert('User verification rejected successfully.');
+    window.location.reload();
+
+  } catch (error) {
+    alert(error.message || 'Unable to reject verification.');
+
+    verificationRejectButton.disabled = false;
+    verificationRejectButton.textContent = 'Reject';
+  }
+
+  return;
+}
+// ======================================
+// ADMIN SUPPORT TICKET - VIEW CONVERSATION
+// ======================================
+
+const supportViewButton = e.target.closest('[data-support-view]');
+
+if (supportViewButton) {
+  const ticketId = supportViewButton.dataset.supportView;
+  const conversationBox = document.querySelector('#adminSupportConversation');
+
+  try {
+    conversationBox.innerHTML = '<p>Loading conversation...</p>';
+
+    const response = await supportAPI.getReplies(ticketId);
+   const ticket = (window.adminSupportTickets || [])
+  .find(t => String(t.id) === String(ticketId));
+    const replies = response.replies || [];
+
+    const escapeHTML = (value) =>
+      String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+
+    conversationBox.innerHTML = `
+      <h3>Ticket: ${escapeHTML(ticket?.ticket_number || ticketId)}</h3>
+      <p><strong>Subject:</strong> ${escapeHTML(ticket?.subject)}</p>
+      <p><strong>Description:</strong> ${escapeHTML(ticket?.description)}</p>
+      <p><strong>Status:</strong> ${escapeHTML(ticket?.status)}</p>
+
+      <h4>Conversation History</h4>
+
+      <div style="padding:12px;background:#f5f5f5;border-radius:8px;">
+        ${
+          replies.length
+            ? replies.map(reply => `
+                <div style="background:white;padding:12px;margin-bottom:10px;border-radius:6px;">
+                  <strong>${escapeHTML(reply.author?.full_name || reply.user?.full_name || 'User')}</strong>
+                  <small> (${escapeHTML(reply.author?.role || reply.user?.role || '')})</small>
+                  <p>${escapeHTML(reply.message)}</p>
+                  <small>${new Date(reply.created_at).toLocaleString()}</small>
+                </div>
+              `).join('')
+            : '<p>No replies yet.</p>'
+        }
+      </div>
+
+      ${
+        ticket?.status !== 'CLOSED'
+          ? `
+            <form id="adminSupportReplyForm" style="margin-top:15px;">
+              <textarea id="adminSupportReplyMessage" rows="3"
+                placeholder="Write your reply..." required
+                style="width:100%;padding:10px;"></textarea>
+              <button class="btn btn-primary" type="button">
+                Send Reply
+              </button>
+            </form>
+          `
+          : '<p>This ticket is closed.</p>'
+      }
+
+      <div style="margin-top:15px;">
+        <label for="adminSupportStatus"><strong>Update Ticket Status:</strong></label>
+        <select id="adminSupportStatus">
+          ${['OPEN','IN_PROGRESS','RESOLVED','CLOSED'].map(status =>
+            `<option value="${status}" ${ticket?.status === status ? 'selected' : ''}>${status}</option>`
+          ).join('')}
+        </select>
+        <button type="button" class="btn btn-primary"
+          data-support-status-save="${ticketId}">
+          Update Status
+        </button>
+      </div>
+    `;
+
+  } catch (error) {
+    conversationBox.innerHTML = `<p class="form-feedback error">${error.message || 'Unable to load conversation.'}</p>`;
+  }
+
+  return;
+}
+
+const supportReplyButton = e.target.closest('#adminSupportReplyForm button[type="button"]');
+
+if (supportReplyButton) {
+  const ticketId = document.querySelector('[data-support-status-save]')?.dataset.supportStatusSave;
+  const message = document.querySelector('#adminSupportReplyMessage')?.value.trim();
+
+  if (!ticketId || !message) {
+    alert('Please enter a reply.');
+    return;
+  }
+
+  try {
+    supportReplyButton.disabled = true;
+    await supportAPI.addReply(ticketId, message);
+    alert('Reply sent successfully.');
+
+    const viewButton = document.querySelector(`[data-support-view="${ticketId}"]`);
+    viewButton?.click();
+
+  } catch (error) {
+    alert(error.message || 'Unable to send reply.');
+    supportReplyButton.disabled = false;
+  }
+
+  return;
+}
+// ======================================
+// ADMIN SUPPORT - UPDATE STATUS
+// ======================================
+
+const supportStatusButton = e.target.closest('[data-support-status-save]');
+
+if (supportStatusButton) {
+  const ticketId = supportStatusButton.dataset.supportStatusSave;
+  const status = document.querySelector('#adminSupportStatus')?.value;
+
+  try {
+    supportStatusButton.disabled = true;
+    await supportAPI.updateTicket(ticketId, { status });
+
+    alert('Ticket status updated successfully.');
+    window.location.reload();
+
+  } catch (error) {
+    alert(error.message || 'Unable to update ticket status.');
+    supportStatusButton.disabled = false;
   }
 
   return;

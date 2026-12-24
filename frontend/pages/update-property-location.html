@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Update Property Location | Rental Pay</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../css/style.css">
+
+  <style>
+    .location-update-container {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 24px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    }
+    #propertyMap {
+      width: 100%;
+      height: 480px;
+      border-radius: 12px;
+      margin: 18px 0;
+      z-index: 1;
+    }
+    .location-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .location-note {
+      color: #555;
+      margin: 12px 0;
+    }
+    #locationFeedback {
+      margin-top: 15px;
+      font-weight: 600;
+    }
+    @media(max-width:600px) {
+      .location-fields { grid-template-columns: 1fr; }
+      #propertyMap { height: 350px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="location-update-container">
+    <h2>Update Property Location</h2>
+    <p class="location-note">
+      Search your property area or click directly on the map to select its exact location.
+    </p>
+
+    <div class="form-group-rp">
+      <label for="propertySelect">Select Your Property</label>
+      <select id="propertySelect" class="form-control-rp">
+        <option value="">Loading your properties...</option>
+      </select>
+    </div>
+
+    <div class="form-group-rp">
+      <label for="mapSearch">Search Location in Indore</label>
+      <input id="mapSearch" type="text"
+        placeholder="Example: Vijay Nagar, Rau, Nipania">
+      <button type="button" id="mapSearchBtn" class="btn-rp btn-outline-rp">
+        Find Location
+      </button>
+    </div>
+
+    <div id="propertyMap"></div>
+
+    <p class="location-note">
+      You can click the map or drag the marker to correct the location.
+    </p>
+
+    <div class="location-fields">
+      <div class="form-group-rp">
+        <label for="latitude">Latitude</label>
+        <input id="latitude" type="text" readonly>
+      </div>
+      <div class="form-group-rp">
+        <label for="longitude">Longitude</label>
+        <input id="longitude" type="text" readonly>
+      </div>
+    </div>
+
+    <button type="button" id="saveLocationBtn" class="btn-rp btn-primary-rp">
+      Save Property Location
+    </button>
+
+    <p id="locationFeedback"></p>
+
+    <a href="/pages/dashboard.html" class="btn-rp btn-outline-rp">
+      Back to Dashboard
+    </a>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/update-property-location.js"></script>
+</body>
+</html>
