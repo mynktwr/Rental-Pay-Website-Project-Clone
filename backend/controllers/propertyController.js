@@ -14,7 +14,7 @@ const propertySchema = z.object({
     (value) => value === '' || value == null ? undefined : Number(value),
     z.number().finite().min(-180).max(180).optional()
   ),
-  city: z.string().trim().optional().default('Satna'),
+  city: z.string().trim().optional().default('Indore'),
   state: z.string().trim().optional().default('Madhya Pradesh'),
   property_type: z.string().trim().optional().default('Apartment'),
   bhk: z.string().trim().min(1, 'BHK configuration is required.'),

@@ -45,9 +45,9 @@ async function main() {
   if (existingCount === 0) {
     const seedProperties = [
       {
-        title: 'Kayas Home',
-        address: 'North Pateri, Satna',
-        city: 'Satna',
+        title: 'Khushal Home',
+        address: 'Vijay Nagar, Indore',
+        city: 'Indore',
         property_type: 'Independent House',
         bhk: '2BHK',
         floor: 'Ground Floor',

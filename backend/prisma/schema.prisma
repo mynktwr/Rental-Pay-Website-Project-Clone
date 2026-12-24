@@ -43,7 +43,7 @@ model Property {
   title          String            @db.VarChar(180)
   description    String?           @db.Text
   address        String            @db.VarChar(255)
-  city           String            @default("Satna") @db.VarChar(100)
+  city           String            @default("Indore") @db.VarChar(100)
 latitude       Float?
   longitude      Float?
   state          String            @default("Madhya Pradesh") @db.VarChar(100)
