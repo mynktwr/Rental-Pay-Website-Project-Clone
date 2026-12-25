@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,10 +8,14 @@
   <link rel="shortcut icon" href="/assets/images/data-image/logo-k.jpg" type="image/x-icon" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
+
 <body>
 
   <!-- ====== Navigation ====== -->
@@ -44,10 +49,12 @@
           <span class="hero-badge"><i class="fa-solid fa-shield-halved"></i> Verified Rental Marketplace</span>
           <h1 class="hero-title">Find Your Perfect Place to Call Home.</h1>
           <p class="hero-desc">
-            Discover beautiful rental properties, connect with trusted property owners, and experience a simpler way to find your next home.
+            Discover beautiful rental properties, connect with trusted property owners, and experience a simpler way to
+            find your next home.
           </p>
           <div class="hero-actions">
-            <a href="#Rent_House" class="btn-rp btn-gold-rp">Explore Properties <i class="fa-solid fa-arrow-right"></i></a>
+            <a href="#Rent_House" class="btn-rp btn-gold-rp">Explore Properties <i
+                class="fa-solid fa-arrow-right"></i></a>
             <a href="/pages/add-property.html" class="btn-rp btn-outline-light">List Your Property</a>
           </div>
           <div class="hero-stats">
@@ -102,14 +109,15 @@
               <option value="3BHK">3 BHK</option>
             </select>
           </div>
-          <button type="submit" class="btn-rp btn-primary-rp"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+          <button type="submit" class="btn-rp btn-primary-rp"><i class="fa-solid fa-magnifying-glass"></i>
+            Search</button>
         </form>
       </div>
     </div>
   </header>
 
   <!-- ====== Live Properties Marketplace ====== -->
-   
+
   <main id="Rent_House" class="section-pad marketplace-section">
     <div class="container-rp">
       <div class="section-header">
@@ -122,7 +130,8 @@
         <form class="search_control" id="marketplaceSearchForm">
           <div class="search_box">
             <i class="fa-solid fa-magnifying-glass search_icon"></i>
-            <input class="search_bar" id="marketSearchInput" type="search" placeholder="Search by property name, location, or BHK..." aria-label="Search properties" />
+            <input class="search_bar" id="marketSearchInput" type="search"
+              placeholder="Search by property name, location, or BHK..." aria-label="Search properties" />
           </div>
           <select class="filter-select" id="filterPrice" aria-label="Filter by price">
             <option value="">All Prices</option>
@@ -294,7 +303,8 @@
         <div class="foot-col">
           <h4>Follow Us</h4>
           <div class="social-link-f">
-            <a href="https://github.com/KayasSecret" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+            <a href="https://github.com/KayasSecret" target="_blank" rel="noopener" aria-label="GitHub"><i
+                class="fa-brands fa-github"></i></a>
             <a href="#social" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
             <a href="#social" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
             <a href="#social" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
@@ -311,8 +321,11 @@
   <!-- ====== Donate / Info Modal ====== -->
   <div class="rp-modal" id="rpModal" role="dialog" aria-modal="true" aria-labelledby="rpModalTitle">
     <div class="rp-modal-card">
-      <button class="rp-modal-close" id="rpModalClose" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
-      <h3 id="rpModalTitle" style="font-family: var(--font-display); color: var(--color-forest); margin-bottom: 0.75rem;">Community Support</h3>
+      <button class="rp-modal-close" id="rpModalClose" aria-label="Close modal"><i
+          class="fa-solid fa-xmark"></i></button>
+      <h3 id="rpModalTitle"
+        style="font-family: var(--font-display); color: var(--color-forest); margin-bottom: 0.75rem;">Community Support
+      </h3>
       <p id="rpModalBody" style="color: var(--color-text-muted); margin-bottom: 1.25rem;"></p>
       <form id="donateForm" style="display:none; margin-bottom: 1rem;">
         <div class="form-group-rp" style="margin-bottom:0.75rem;">
@@ -320,36 +333,30 @@
           <input type="text" id="donateName" placeholder="Your name" required />
         </div>
         <div class="form-group-rp" style="margin-bottom:0.75rem;">
-  <label for="donateCommunity">Choose Community</label>
-  <select id="donateCommunity" required>
-    <option value="">Select a Community</option>
-    <option value="Education Support">Education Support</option>
-    <option value="Food & Hunger Relief">Food & Hunger Relief</option>
-    <option value="Healthcare Support">Healthcare Support</option>
-    <option value="Environment & Nature">Environment & Nature</option>
-    <option value="Women & Child Welfare">Women & Child Welfare</option>
-  </select>
-</div>
+          <label for="donateCommunity">Choose Community</label>
+          <select id="donateCommunity" required>
+            <option value="">Select a Community</option>
+            <option value="Education Support">Education Support</option>
+            <option value="Food & Hunger Relief">Food & Hunger Relief</option>
+            <option value="Healthcare Support">Healthcare Support</option>
+            <option value="Environment & Nature">Environment & Nature</option>
+            <option value="Women & Child Welfare">Women & Child Welfare</option>
+          </select>
+        </div>
 
-<div class="form-group-rp" style="margin-bottom:0.75rem;">
-  <div class="form-group">
-  <label for="donateInstitution">Select Beneficiary Institution</label>
-  <select id="donateInstitution" required>
-    <option value="">Loading approved institutions...</option>
-  </select>
-</div>
-  <label for="donateAmount">Donation Amount (₹)</label>
-  <input
-    type="number"
-    id="donateAmount"
-    min="1"
-    step="1"
-    placeholder="Enter donation amount"
-    required
-  />
-</div>
+        <div class="form-group-rp" style="margin-bottom:0.75rem;">
+          <div class="form-group">
+            <label for="donateInstitution">Select Beneficiary Institution</label>
+            <select id="donateInstitution" required>
+              <option value="">Loading approved institutions...</option>
+            </select>
+          </div>
+          <label for="donateAmount">Donation Amount (₹)</label>
+          <input type="number" id="donateAmount" min="1" step="1" placeholder="Enter donation amount" required />
+        </div>
         <div class="form-feedback" id="donateFeedback"></div>
-        <button type="submit" class="btn-rp btn-primary-rp" style="width:100%; margin-top:0.5rem;">Complete Donation</button>
+        <button type="submit" class="btn-rp btn-primary-rp" style="width:100%; margin-top:0.5rem;">Complete
+          Donation</button>
       </form>
       <button type="button" class="btn-rp btn-outline-rp" id="rpModalOk" style="width:100%;">Close</button>
     </div>
@@ -359,4 +366,5 @@
   <script src="/js/app.js"></script>
   <script src="/js/properties.js"></script>
 </body>
+
 </html>
