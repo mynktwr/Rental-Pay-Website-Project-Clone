@@ -728,9 +728,24 @@ statsGrid.innerHTML = `
           </div>
         </div>
         <div class="dash-panel">
-  <h3>Create Rental Agreement</h3>
+  <div class="agreement-intro">
+  <div class="agreement-intro-icon">
+    <i class="fa-solid fa-file-signature"></i>
+  </div>
 
-  <form id="agreementForm" class="form-grid">
+  <div class="agreement-intro-text">
+    <h3>Create Rental Agreement</h3>
+    <p>Create a professional rental agreement for your property and tenant.</p>
+  </div>
+</div>
+
+<details class="agreement-creator">
+  <summary class="agreement-open-btn">
+    <i class="fa-solid fa-plus"></i>
+    Open Form
+  </summary>
+
+  <form id="agreementForm" class="form-grid agreement-form-grid">
 
     <div class="form-group">
       <label>Select Property</label>
@@ -852,6 +867,7 @@ statsGrid.innerHTML = `
       Create Agreement
     </button>
   </form>
+  </details>
 </div>
 
 <div class="dash-panel">

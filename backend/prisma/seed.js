@@ -18,11 +18,11 @@ async function main() {
   });
 
   const owner = await prisma.user.upsert({
-    where: { email: 'kayas@rentalpay.com' },
+    where: { email: 'khushal@rentalpay.com' },
     update: {},
     create: {
-      full_name: 'Kayas Mishra',
-      email: 'kayas@rentalpay.com',
+      full_name: 'Khushal Sharma',
+      email: 'khushal@rentalpay.com',
       phone: '+91 90000 00002',
       password_hash: passwordHash,
       role: 'OWNER',
@@ -41,8 +41,7 @@ async function main() {
     },
   });
 
-  const existingCount = await prisma.property.count();
-  if (existingCount === 0) {
+  
     const seedProperties = [
       {
         title: 'Khushal Home',
@@ -56,8 +55,8 @@ async function main() {
       },
       {
         title: 'Sneha & Kajal House',
-        address: 'Gadhiya Tola, Satna',
-        city: 'Satna',
+        address: 'Bhawarkua, Indore',
+        city: 'Indore',
         property_type: 'Apartment',
         bhk: '2BHK',
         floor: '1st Floor',
@@ -66,8 +65,8 @@ async function main() {
       },
       {
         title: 'Ritik House',
-        address: 'Civil Line, Satna',
-        city: 'Satna',
+        address: 'Palasia, Indore',
+        city: 'Indore',
         property_type: 'Villa',
         bhk: '2BHK',
         floor: 'Ground Floor',
@@ -76,8 +75,8 @@ async function main() {
       },
       {
         title: 'Abhishek House',
-        address: 'Mukhtyarganj, Satna',
-        city: 'Satna',
+        address: 'Rajendra, Indore',
+        city: 'Indore',
         property_type: 'Apartment',
         bhk: '2BHK',
         floor: '2nd Floor',
@@ -86,8 +85,8 @@ async function main() {
       },
       {
         title: 'Ekta House',
-        address: 'Bus Stand, Satna',
-        city: 'Satna',
+        address: 'Rau, Indore',
+        city: 'Indore',
         property_type: 'Independent House',
         bhk: '2BHK',
         floor: '1st Floor',
@@ -96,8 +95,8 @@ async function main() {
       },
       {
         title: 'Shivangi House',
-        address: 'Nazirabad, Satna',
-        city: 'Satna',
+        address: 'Annapurna, Indore',
+        city: 'Indore',
         property_type: 'Apartment',
         bhk: '2BHK',
         floor: 'Ground Floor',
@@ -107,36 +106,68 @@ async function main() {
     ];
 
     for (const item of seedProperties) {
-      await prisma.property.create({
-        data: {
-          owner_id: owner.id,
-          title: item.title,
-          description: `${item.bhk} ${item.property_type} in ${item.address} with modern amenities and direct owner support.`,
-          address: item.address,
-          city: item.city,
-          state: 'Madhya Pradesh',
-          property_type: item.property_type,
-          bhk: item.bhk,
-          floor: item.floor,
-          monthly_rent: item.monthly_rent,
-          available_from: new Date(),
-          status: 'AVAILABLE',
-          images: {
-            create: [
-              { image_url: item.img, image_type: 'MAIN' },
-              { image_url: '/assets/images/house-image/room-1.jpg', image_type: 'ROOM' },
-              { image_url: '/assets/images/house-image/room-2.jpg', image_type: 'ROOM' },
-              { image_url: '/assets/images/house-image/room-3.jpg', image_type: 'ROOM' },
-            ],
-          },
-        },
-      });
-    }
-  }
+  const existingProperty = await prisma.property.findFirst({
+    where: {
+      owner_id: owner.id,
+      title: item.title,
+    },
+    include: {
+      images: true,
+    },
+  });
 
-  console.log('Seed completed:', { admin: admin.email, owner: owner.email, tenant: tenant.email });
+  const propertyData = {
+    title: item.title,
+    description: `${item.bhk} ${item.property_type} in ${item.address} with modern amenities and direct owner support.`,
+    address: item.address,
+    city: 'Indore',
+    state: 'Madhya Pradesh',
+    property_type: item.property_type,
+    bhk: item.bhk,
+    floor: item.floor,
+    monthly_rent: item.monthly_rent,
+    available_from: new Date(),
+    status: 'AVAILABLE',
+  };
+
+  const imageData = [
+    { image_url: item.img, image_type: 'MAIN' },
+    { image_url: '/assets/images/house-image/room-1.jpg', image_type: 'ROOM' },
+    { image_url: '/assets/images/house-image/room-2.jpg', image_type: 'ROOM' },
+    { image_url: '/assets/images/house-image/room-3.jpg', image_type: 'ROOM' },
+  ];
+
+  if (!existingProperty) {
+    await prisma.property.create({
+      data: {
+        owner_id: owner.id,
+        ...propertyData,
+        images: {
+          create: imageData,
+        },
+      },
+    });
+
+    console.log(`Created: ${item.title}`);
+  } else {
+    await prisma.property.update({
+      where: { id: existingProperty.id },
+      data: {
+        ...propertyData,
+        ...(existingProperty.images.length === 0
+          ? { images: { create: imageData } }
+          : {}),
+      },
+    });
+
+    console.log(`Updated: ${item.title}`);
+  }
 }
 
+
+  console.log('Seed completed:', { admin: admin.email, owner: owner.email, tenant: tenant.email });
+
+}
 main()
   .catch((e) => {
     console.error(e);
